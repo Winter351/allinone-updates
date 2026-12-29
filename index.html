@@ -2097,6 +2097,8 @@ const ADULT_BOOKS=[
  {title:"痴婆子传",slug:"chipozizhuan",page:"癡婆子傳",author:"芙蓉主人 · 明",intro:"上官阿娜自述，艳情小说。",asset:true}
 ];
 function applyAdultTheme(){
+  const musicBtn=document.querySelector('nav button[data-tab="music"]');
+  if(musicBtn)musicBtn.style.display=adultMode?"none":"";
   document.body.classList.toggle("adult",adultMode);
   document.title=adultMode?"拾光·成人版":"拾光";
   const labels=adultMode
