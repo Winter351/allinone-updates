@@ -686,9 +686,14 @@ async function loadSets(reset){
   $("#imgLoading").style.display="none";
 }
 function initImage(){
-  $("#imgDevice").style.display="none";
-  chips($("#imgCats"),Object.keys(SET_SOURCES),setSource,v=>{setSource=v;loadSets(true);});
-  loadSets(true);
+  if(adultMode){
+    $("#imgDevice").style.display="none";
+    chips($("#imgCats"),Object.keys(SET_SOURCES),setSource,v=>{setSource=v;loadSets(true);});
+    loadSets(true);
+  }else{
+    $("#imgDevice").style.display="";
+    renderImgCats();loadImages(true);
+  }
 }
 $("#imgFile").onchange=e=>{
   const files=[...e.target.files];if(!files.length)return;
@@ -2166,7 +2171,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"0.01";
+  const cur=window.AndroidBridge?AndroidBridge.version():"2.4.4";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2344,7 +2349,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"0.01";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.4.4";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
