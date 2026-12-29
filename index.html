@@ -1034,7 +1034,7 @@ function renderNovelShelf(){
 }
 function renderNovelDiscovery(){
   const shelf=new Set([...novelShelfSlugs(),...Object.keys(store.get("novelProgress",{}))]);
-  let pool=adultMode?ADULT_BOOKS:NOVEL_BOOKS.filter(b=>!shelf.has(b.slug));
+  let pool=NOVEL_BOOKS.filter(b=>!shelf.has(b.slug));
   if(!pool.length)pool=NOVEL_BOOKS;
   const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,10);
   $("#novelBooks").innerHTML=shuffled.map(b=>
@@ -1524,7 +1524,7 @@ function applyAdultTheme(){
   document.body.classList.toggle("adult",adultMode);
   document.title=adultMode?"拾光·成人版":"拾光";
   const labels=adultMode
-    ?{image:"写真",video:"热舞",live:"直播",manga:"成人漫画",novel:"成人小说",music:"音乐"}
+    ?{image:"写真",video:"热舞",live:"直播",manga:"成人漫画",novel:"小说",music:"音乐"}
     :{image:"图片",video:"视频",live:"直播",manga:"漫画",novel:"小说",music:"音乐"};
   $$("nav button").forEach(b=>{
     if(!labels[b.dataset.tab])return;
@@ -1616,7 +1616,14 @@ function openSettings(){
   };
   $("#setClearUpdate").onclick=()=>{if(window.AndroidBridge)AndroidBridge.clearHotUpdate();};
   $("#setSelfTest").onclick=async()=>{
-    const tests=[
+    const tests=adultMode?[
+      ["写真 Wallhaven成人分级","https://wallhaven.cc/api/v1/search?purity=110&categories=001&page=1",""],
+      ["热舞 B站搜索","https://api.bilibili.com/x/web-interface/search/all/v2?keyword=%E7%83%AD%E8%88%9E&page=1","https://www.bilibili.com"],
+      ["成人直播 Chaturbate","https://chaturbate.com/api/ts/roomlist/room-list/?gender=f&limit=1","https://chaturbate.com"],
+      ["成人漫画 MangaDex","https://api.mangadex.org/manga?limit=1&contentRating[]=erotica",""],
+      ["小说 jsDelivr","https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/version.json",""],
+      ["音乐 网易云","https://music.163.com/api/playlist/detail?id=3778678","https://music.163.com"]
+    ]:[
       ["图片 Wallhaven","https://wallhaven.cc/api/v1/search?purity=100&page=1",""],
       ["视频 B站","https://api.bilibili.com/x/web-interface/popular?ps=1&pn=1","https://www.bilibili.com"],
       ["漫画 快看","https://api.kuaikanmanhua.com/v1/search/topic?q=test&limit=1","https://www.kuaikanmanhua.com"],
@@ -1630,7 +1637,9 @@ function openSettings(){
       const row=box.children[i].querySelector(".s");
       const t0=Date.now();
       try{
-        const txt=await fetchTimeout(tests[i][1],tests[i][2],12000);
+        const txt=tests[i][1].startsWith("novels/")
+          ?await fetch(tests[i][1]).then(r=>r.text())
+          :await fetchTimeout(tests[i][1],tests[i][2],12000);
         row.textContent="✅ 通（"+Math.round((Date.now()-t0)/100)/10+"秒，"+txt.length+"字节）";
       }catch(e){row.textContent="❌ 不通："+(e.message||e);}
     }
