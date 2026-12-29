@@ -1497,8 +1497,17 @@ async function loadAdultMusic(cat){
   adultMusicCat=cat||adultMusicCat;
   const box=$("#adultMusic");
   box.innerHTML=`<div class="chips" id="adultMusicCats"></div>
-    <div id="adultMusicPlayer"></div>
-    <div class="now" id="adultMusicNow">成人音频 · 点一首直接播</div>
+    <div class="musicPlayer" id="adultMusicCard" style="display:none">
+      <div class="top"><img class="disc" id="adultMusicCover" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="t" id="adultMusicTitle">成人音频</div>
+          <div class="s" id="adultMusicSub"></div>
+        </div></div>
+      <input type="range" id="adultMusicSeek" min="0" max="100" value="0" style="width:100%">
+      <div class="controls"><button class="main" id="adultMusicPlayBtn">⏸</button></div>
+      <audio id="adultAudioPlayer" preload="auto"></audio>
+    </div>
+    <div class="now" id="adultMusicNow">成人音频 · 点一首直接播（纯音频，没画面）</div>
     <div id="adultMusicList" class="list"><div class="loading">加载中…</div></div>`;
   chips($("#adultMusicCats"),Object.keys(ADULT_MUSIC_CATS),adultMusicCat,
     v=>loadAdultMusic(v));
@@ -1516,14 +1525,32 @@ async function loadAdultMusic(cat){
         <button>▶</button></div>`).join("")
       :'<div class="hint">没找到，换个分类。</div>';
     $$("#adultMusicList [data-embed]").forEach(el=>el.onclick=()=>{
-      $("#adultMusicPlayer").innerHTML=
-        `<iframe src="${esc(el.dataset.embed)}"
-          style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"
-          allow="autoplay; fullscreen" allowfullscreen></iframe>`;
-      $("#adultMusicNow").textContent="▶ "+el.dataset.vtitle;
+      const m=el.dataset.embed.match(/embed\/([^/]+)/);
+      if(!m)return toast("这首解析不了，换一首");
+      const a=$("#adultAudioPlayer");
+      a.src="https://gvideo.eporner.com/"+m[1]+"/"+m[1]+".mp4";
+      a.play().catch(()=>toast("播放失败，换一首试试"));
+      $("#adultMusicCard").style.display="";
+      $("#adultMusicCard").classList.add("playing");
+      $("#adultMusicCover").src=el.querySelector("img").src;
+      $("#adultMusicTitle").textContent=el.dataset.vtitle;
+      $("#adultMusicSub").textContent=adultMusicCat;
+      $("#adultMusicPlayBtn").textContent="⏸";
+      $("#adultMusicNow").textContent="";
       $$("#adultMusicList .row").forEach(r=>r.classList.toggle("playing",r===el));
       window.scrollTo({top:0,behavior:"smooth"});
     });
+    const aa=$("#adultAudioPlayer");
+    $("#adultMusicPlayBtn").onclick=()=>{
+      if(aa.paused){aa.play();$("#adultMusicPlayBtn").textContent="⏸";}
+      else{aa.pause();$("#adultMusicPlayBtn").textContent="▶";}
+    };
+    aa.ontimeupdate=()=>{
+      if(aa.duration)$("#adultMusicSeek").value=Math.round(aa.currentTime/aa.duration*100);
+    };
+    $("#adultMusicSeek").oninput=e=>{
+      if(aa.duration)aa.currentTime=e.target.value/100*aa.duration;
+    };
   }catch(e){
     $("#adultMusicList").innerHTML='<div class="hint">成人音频源加载失败（'+esc(e.message||String(e))+'），境外源可能需要代理。点右下角刷新重试。</div>';
   }
