@@ -235,7 +235,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 
 <div class="overlay" id="imgViewer">
   <div class="bar"><button data-close="imgViewer">←</button><div class="t" id="imgViewerTitle"></div>
-  <button id="imgFavBtn">★ 收藏</button><button id="imgSaveBtn">保存</button>
+  <button id="imgFavBtn">★ 收藏</button><button id="imgSaveBtn">保存</button><button id="imgWallBtn">设壁纸</button>
   <button id="imgPrev">‹</button><button id="imgNext">›</button></div>
   <div class="body"><img id="imgViewerImg" alt=""></div>
 </div>
@@ -390,6 +390,13 @@ const IMG_CATS_ADULT={"性感美女":{q:"sexy woman",c:"001"},"内衣":{q:"linge
 "二次元":{q:"sexy anime girl",c:"010"},"热门":{q:"woman",c:"001"}};
 function imgCats(){return adultMode?IMG_CATS_ADULT:(imgDevice==="电脑"?IMG_CATS_PC:IMG_CATS_PHONE);}
 let imgCatsCode="111";
+async function loadKonachan(){
+  const d=await fetchJSON("https://konachan.com/post.json?limit=40&tags="
+    +(adultMode?"rating:questionable":"rating:safe"),"https://konachan.com");
+  imgItems=(d||[]).map(x=>({title:(x.tags||"").split(" ").slice(0,3).join(" "),
+    thumb:x.preview_url,full:x.file_url}));
+  renderImages();
+}
 async function loadImages(reset){
   if(reset){imgPage=1;imgItems=[];$("#imgGrid").innerHTML="";}
   $("#imgLoading").style.display="block";$("#imgLoading").textContent="加载壁纸中…";
@@ -441,6 +448,11 @@ $("#imgViewer").addEventListener("touchend",e=>{
 },{passive:true});
 $("#imgNext").onclick=()=>showImage(imgIdx+1);
 $("#imgFavBtn").onclick=()=>{const it=imgItems[imgIdx];toggleFav("image",it.title,it.full);showImage(imgIdx);};
+$("#imgWallBtn").onclick=()=>{
+  const it=imgItems[imgIdx];
+  if(window.AndroidBridge&&AndroidBridge.setWallpaper)AndroidBridge.setWallpaper(it.full);
+  else toast("设壁纸要装新版 App");
+};
 $("#imgSaveBtn").onclick=()=>{
   const it=imgItems[imgIdx];
   if(window.AndroidBridge&&AndroidBridge.saveImage)AndroidBridge.saveImage(it.full);
@@ -1712,7 +1724,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.10";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.11";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1786,7 +1798,7 @@ function setAdultMode(on){
 }
 let versionTaps=0,versionTapTimer=null;
 function openSettings(){
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.10";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.11";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
