@@ -97,6 +97,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 .rank.dim{color:var(--muted)}
 .badge{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:11.5px;color:var(--muted);margin-right:5px}
 .loadMore{display:block;width:100%;margin:14px 0;padding:13px}
+body.light{--bg:#f5f5f7;--card:#ffffff;--text:#1a1a1e;--muted:#6b6b73;--border:#e2e2e8}
 </style>
 </head>
 <body>
@@ -435,13 +436,22 @@ function showImage(i){
   imgIdx=(i+imgItems.length)%imgItems.length;
   const it=imgItems[imgIdx];
   $("#imgViewerTitle").textContent=it.title+"（"+(imgIdx+1)+"/"+imgItems.length+"）";
-  $("#imgViewerImg").src=it.full;
+  $("#imgViewerImg").src=it.full;imgZoomed=false;$("#imgViewerImg").style.transform="";
   $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏":"★ 收藏";
   $("#imgViewer").classList.add("on");
   addHistory("image",it.title,it.full);
 }
 $("#imgPrev").onclick=()=>showImage(imgIdx-1);
-let imgTouchX=null;
+let imgTouchX=null,imgZoomed=false,imgLastTap=0;
+$("#imgViewerImg").addEventListener("click",()=>{
+  const now=Date.now();
+  if(now-imgLastTap<300){
+    imgZoomed=!imgZoomed;
+    $("#imgViewerImg").style.transform=imgZoomed?"scale(2)":"";
+    $("#imgViewerImg").style.transition="transform .25s";
+  }
+  imgLastTap=now;
+});
 $("#imgViewer").addEventListener("touchstart",e=>{imgTouchX=e.touches[0].clientX;},{passive:true});
 $("#imgViewer").addEventListener("touchend",e=>{
   if(imgTouchX===null)return;
@@ -1074,7 +1084,7 @@ async function readChapter(i){
   store.set("mangaProgress",prog);renderMangaShelf();
   addHistory("manga",mangaTitle+" "+ch.label,mangaId+"|"+mangaTitle);
   openReader(mangaTitle+" "+ch.label,'<div class="loading">加载页面中…</div>',
-    `<button id="chPrev">上一话</button><button id="chNext">下一话</button><button id="mangaDlBtn">⬇ 离线</button>`);
+    `<button id="chPrev">上一话</button><button id="chNext">下一话</button><button id="mangaDlBtn">⬇ 离线</button><button id="mangaModeBtn">横向翻页</button>`);
   $("#chPrev").onclick=()=>readChapter(mangaChapterIdx-1);
   $("#chNext").onclick=()=>readChapter(mangaChapterIdx+1);
   try{
@@ -1089,6 +1099,21 @@ async function readChapter(i){
     }
     if(!pages.length)throw new Error("no pages");
     window.__mangaPages=pages;
+    const mb=$("#mangaModeBtn");
+    if(mb)mb.onclick=()=>{
+      const box=$("#readerBody .pages");
+      if(!box)return;
+      const horiz=box.style.display!=="flex";
+      box.style.display=horiz?"flex":"";
+      box.style.overflowX=horiz?"auto":"";
+      box.style.scrollSnapType=horiz?"x mandatory":"";
+      $$("#readerBody .pages img").forEach(im=>{
+        im.style.minWidth=horiz?"100%":"";
+        im.style.scrollSnapAlign=horiz?"start":"";
+      });
+      mb.textContent=horiz?"竖向滚动":"横向翻页";
+      toast(horiz?"横向翻页：左右滑":"竖向滚动");
+    };
     const dl=$("#mangaDlBtn");
     if(dl)dl.onclick=()=>{
       if(window.AndroidBridge&&AndroidBridge.downloadImages)
@@ -1397,6 +1422,11 @@ function bindNovelTools(){
     toast("书签已加");
   };
 }
+setInterval(()=>{
+  if($("#reader").classList.contains("on")&&$("#novelText")){
+    store.set("novelReadMinutes",(store.get("novelReadMinutes",0)||0)+1);
+  }
+},60000);
 function showNovelText(title,text,navHtml){
   stopTts();novelRawText=text;
   openReader(title,
@@ -1936,7 +1966,19 @@ function setAdultMode(on){
   toast(on?"已进入成人版（设置里版本号再连点五次退出）":"已退出成人版");
 }
 let versionTaps=0,versionTapTimer=null;
+function applyLightTheme(){
+  document.body.classList.toggle("light",!!store.get("lightTheme",false)&&!adultMode);
+}
 function bindSettingsExtras(){
+  const lt=$("#lightThemeToggle");
+  if(lt){
+    lt.textContent=store.get("lightTheme",false)?"开":"关";
+    lt.onclick=()=>{
+      const next=!store.get("lightTheme",false);
+      store.set("lightTheme",next);applyLightTheme();
+      lt.textContent=next?"开":"关";
+    };
+  }
   const dw=$("#dailyWallToggle");
   if(dw){
     dw.textContent=store.get("dailyWall",false)?"开":"关";
@@ -2036,6 +2078,9 @@ function openSettings(){
       <div class="row"><div class="grow"><div class="t">小说背景</div>
         <div class="s">${novelTheme==="sepia"?"护眼黄":novelTheme==="paper"?"纸白":"夜间"}</div></div>
         <button id="setNovelTheme">切换</button></div>
+      <div class="row"><div class="grow"><div class="t">浅色主题</div>
+        <div class="s">正常版界面变浅色</div></div>
+        <button id="lightThemeToggle">关</button></div>
       <div class="row"><div class="grow"><div class="t">每日自动换壁纸</div>
         <div class="s">每天打开软件自动换一张新壁纸</div></div>
         <button id="dailyWallToggle">关</button></div>
@@ -2180,6 +2225,7 @@ function autoCheckUpdate(){
 }
 window.autoCheckUpdate=autoCheckUpdate;
 autoCheckUpdate();
+applyLightTheme();
 setTimeout(()=>maybeDailyWallpaper(false),3000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheckUpdate();});
 window.addEventListener("focus",autoCheckUpdate);
