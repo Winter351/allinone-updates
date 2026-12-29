@@ -944,10 +944,10 @@ async function loadAdultLive(gender){
         <div class="s">${fmtNum(r.num_users)} 人在看 · ${esc(r.country||"")}</div></div>`).join("")
       :'<div class="hint">暂时没有直播间，点右下角刷新。</div>';
     $$("#adultLiveGrid [data-room]").forEach(el=>el.onclick=()=>{
-      openPage(el.dataset.room,
-        `<iframe src="https://chaturbate.com/embed/${encodeURIComponent(el.dataset.room)}/"
-          style="width:100%;height:100%;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe>`);
-      $("#pageBody").style.overflow="hidden";
+      const i=rooms.findIndex(r=>r.username===el.dataset.room);
+      openEmbedHalf(rooms.map(r=>({
+        embed:"https://chaturbate.com/embed/"+encodeURIComponent(r.username)+"/",
+        title:r.username,thumb:r.img})),Math.max(0,i));
     });
   }catch(e){
     $("#adultLiveGrid").innerHTML='<div class="hint">成人直播源加载失败（'+esc(e.message||String(e))
@@ -1953,11 +1953,8 @@ async function loadAdultMusic(cat,more){
 }
 function initMusic(){
   const box=$("#adultMusic");
-  [...$("#sec-music").children].forEach(el=>{
-    if(el.id!=="adultMusic")el.style.display=adultMode?"none":"";
-  });
-  box.style.display=adultMode?"":"none";
-  if(adultMode){loadAdultMusic("娇喘");return;}
+  box.style.display="none";
+  
   renderMusicCats();loadChart("热歌榜");
   $("#musicModeBtn").textContent=musicMode;
   const a=$("#audioPlayer");
