@@ -13,6 +13,9 @@ header h1{font-size:19px;margin:0;flex:1}header h1 small{display:block;font-size
 header button{padding:7px 10px;font-size:13px}
 #floatBtns{position:fixed;right:14px;bottom:92px;z-index:25;display:flex;flex-direction:column;gap:9px}
 #floatBtns button{width:44px;height:44px;border-radius:50%;font-size:18px;padding:0;background:rgba(29,42,66,.92);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+body.adult{--bg:#160510;--card:#2a0f1e;--card2:#3d1629;--text:#fdeef4;--muted:#c99db1;--accent:#e5487c;--accent2:#ff8fb3;--line:#55203a}
+body.adult nav{background:rgba(26,6,16,.98)}
+body.adult #floatBtns button{background:rgba(61,22,41,.94)}
 main{padding:12px;max-width:920px;margin:0 auto}
 section{display:none}section.on{display:block}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px;align-items:center}
@@ -98,6 +101,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 </head>
 <body>
 <div id="floatBtns">
+  <button id="settingsBtn" title="设置">⚙</button>
   <button id="refreshBtn" title="刷新">↻</button>
   <button id="historyBtn" title="历史">◷</button>
   <button id="favBtn" title="收藏">★</button>
@@ -110,6 +114,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
     <label class="btn" for="imgFile">本地</label>
     <input type="file" id="imgFile" accept="image/*" multiple>
   </div>
+  <div class="chips" id="imgDevice"></div>
   <div class="chips" id="imgCats"></div>
   <div id="imgGrid" class="waterfall"></div>
   <div id="imgLoading" class="loading">加载壁纸中…</div>
@@ -136,6 +141,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 </section>
 
 <section id="sec-live">
+  <div id="adultLive" style="display:none"></div>
   <div class="now" id="liveNow">选频道播放（横屏全屏），央视和卫视在最前面。</div>
   <div class="toolbar">
     <input type="search" id="liveSearch" placeholder="搜频道，如 CCTV-5 / 湖南 / 体育">
@@ -361,15 +367,27 @@ function chips(el,items,current,onPick){
 
 /* ===== 图片：Wallhaven 壁纸库 ===== */
 let imgItems=[],imgIdx=0,imgPage=1,imgQuery="",imgCat="热门";
-const IMG_CATS={"热门":{q:"",c:"111"},"美女":{q:"woman portrait",c:"001"},"二次元美女":{q:"anime girl",c:"010"},
-"最新":{q:"",c:"111"},"风景":{q:"nature landscape",c:"100"},"动漫":{q:"anime",c:"010"},"猫":{q:"cat",c:"100"},
-"汽车":{q:"car",c:"100"},"城市":{q:"city",c:"100"},"太空":{q:"space",c:"100"},"山水":{q:"mountain lake",c:"100"}};
+const IMG_CATS_PC={"热门":{q:"",c:"111"},"美女":{q:"woman portrait",c:"001"},"二次元美女":{q:"anime girl",c:"010"},
+"风景":{q:"nature landscape",c:"100"},"动漫":{q:"anime",c:"010"},"游戏":{q:"video game",c:"100"},
+"汽车":{q:"car",c:"100"},"城市":{q:"city night",c:"100"},"太空":{q:"space nebula",c:"100"},
+"山水":{q:"mountain lake",c:"100"},"猫":{q:"cat",c:"100"},"抽象":{q:"abstract",c:"100"}};
+const IMG_CATS_PHONE={"热门":{q:"",c:"111"},"美女":{q:"woman portrait",c:"001"},"二次元美女":{q:"anime girl",c:"010"},
+"风景":{q:"nature",c:"100"},"动漫":{q:"anime",c:"010"},"可爱":{q:"cute",c:"111"},
+"猫":{q:"cat",c:"100"},"花":{q:"flowers",c:"100"},"城市":{q:"city",c:"100"},
+"太空":{q:"stars sky",c:"100"},"美食":{q:"food",c:"100"},"抽象":{q:"gradient abstract",c:"100"}};
+let imgDevice=store.get("imgDevice","手机");
+const IMG_CATS_ADULT={"性感美女":{q:"sexy woman",c:"001"},"内衣":{q:"lingerie",c:"001"},
+"泳装":{q:"bikini",c:"001"},"丝袜":{q:"stockings",c:"001"},"旗袍":{q:"cheongsam",c:"001"},
+"二次元":{q:"sexy anime girl",c:"010"},"热门":{q:"woman",c:"001"}};
+function imgCats(){return adultMode?IMG_CATS_ADULT:(imgDevice==="电脑"?IMG_CATS_PC:IMG_CATS_PHONE);}
 let imgCatsCode="111";
 async function loadImages(reset){
   if(reset){imgPage=1;imgItems=[];$("#imgGrid").innerHTML="";}
   $("#imgLoading").style.display="block";$("#imgLoading").textContent="加载壁纸中…";
   const sort=imgCat==="最新"?"date_added":"toplist";
-  let url=`https://wallhaven.cc/api/v1/search?purity=100&categories=${imgCatsCode}&sorting=${sort}&topRange=1M&page=${imgPage}`;
+  const ratio=imgDevice==="电脑"?"landscape":"portrait";
+  const atleast=imgDevice==="电脑"?"1920x1080":"1080x1920";
+  let url=`https://wallhaven.cc/api/v1/search?purity=${adultMode?110:100}&categories=${imgCatsCode}&sorting=${sort}&topRange=1M&ratios=${ratio}&atleast=${atleast}&page=${imgPage}`;
   if(imgQuery)url+="&q="+encodeURIComponent(imgQuery);
   try{
     const data=await fetchJSON(url,"https://wallhaven.cc");
@@ -419,8 +437,13 @@ function doImgSearch(){
 }
 $("#imgSearchBtn").onclick=doImgSearch;
 function renderImgCats(){
-  chips($("#imgCats"),Object.keys(IMG_CATS),imgCat,v=>{
-    imgCat=v;imgQuery=IMG_CATS[v].q;imgCatsCode=IMG_CATS[v].c;$("#imgSearch").value="";renderImgCats();loadImages(true);});
+  chips($("#imgDevice"),["手机壁纸","电脑壁纸"],imgDevice+"壁纸",v=>{
+    imgDevice=v.replace("壁纸","");store.set("imgDevice",imgDevice);
+    imgCat="热门";imgQuery="";imgCatsCode="111";renderImgCats();loadImages(true);
+  });
+  chips($("#imgCats"),Object.keys(imgCats()),imgCat,v=>{
+    imgCat=v;imgQuery=imgCats()[v].q;imgCatsCode=imgCats()[v].c;
+    $("#imgSearch").value="";renderImgCats();loadImages(true);});
 }
 function initImage(){renderImgCats();loadImages(true);}
 $("#imgFile").onchange=e=>{
@@ -444,7 +467,7 @@ async function biliList(mode,page){
     return (d.data.list||[]).slice((page-1)*20,page*20).map(v=>({bvid:v.bvid,title:v.title,pic:v.pic,
       author:v.owner.name,dur:fmtDur(v.duration),sub:fmtNum(v.stat.view)+"播放 · "+v.tname}));
   }
-  const CAT_Q={"电影":"高分电影","电视剧":"电视剧","综艺":"综艺节目","动漫":"动漫","纪录片":"纪录片","搞笑":"搞笑","美食":"美食","游戏":"游戏","音乐":"音乐现场","科技":"科技"};
+  const CAT_Q=adultMode?{"热舞":"性感热舞","泳装":"泳装","瑜伽":"瑜伽","模特":"模特走秀","写真":"写真","舞蹈":"舞蹈"}:{"电影":"高分电影","电视剧":"电视剧","综艺":"综艺节目","动漫":"动漫","纪录片":"纪录片","搞笑":"搞笑","美食":"美食","游戏":"游戏","音乐":"音乐现场","科技":"科技"};
   const q=mode==="搜索"?videoQuery:(CAT_Q[mode]||mode);
   const d=await fetchJSON("https://api.bilibili.com/x/web-interface/search/all/v2?keyword="
     +encodeURIComponent(q)+"&page="+page,ref);
@@ -569,7 +592,47 @@ async function loadLivePlaylist(url,label){
   liveGroup="全部";renderLive();
   $("#liveNow").textContent=`已加载${label}，共 ${liveChannels.length} 个频道。`;
 }
-function initLive(){renderLive();}
+function initLive(){
+  const adultBox=$("#adultLive");
+  [...$("#sec-live").children].forEach(el=>{
+    if(el.id!=="adultLive")el.style.display=adultMode?"none":"";
+  });
+  adultBox.style.display=adultMode?"":"none";
+  if(adultMode)loadAdultLive("f");else renderLive();
+}
+let adultLiveGender="f";
+async function loadAdultLive(gender){
+  adultLiveGender=gender||adultLiveGender;
+  const box=$("#adultLive");
+  box.innerHTML=`<div class="chips" id="adultLiveCats"></div>
+    <div class="now">成人直播 · 点房间进入观看</div>
+    <div id="adultLiveGrid" class="grid2"><div class="loading">加载直播间中…</div></div>`;
+  chips($("#adultLiveCats"),["女生","男生","情侣"],
+    {"f":"女生","m":"男生","c":"情侣"}[adultLiveGender],
+    v=>loadAdultLive({"女生":"f","男生":"m","情侣":"c"}[v]));
+  try{
+    const d=await fetchJSON(
+      `https://chaturbate.com/api/ts/roomlist/room-list/?gender=${adultLiveGender}&limit=60`,
+      "https://chaturbate.com");
+    const rooms=(d.rooms||[]).filter(r=>r.is_age_verified&&r.display_age>=18
+      &&r.current_show==="public"&&!r.has_password);
+    $("#adultLiveGrid").innerHTML=rooms.length?rooms.map(r=>
+      `<div class="card" data-room="${esc(r.username)}">
+        <img class="thumb16" loading="lazy" src="${esc(r.img)}" alt="" referrerpolicy="no-referrer">
+        <div class="t">${esc(r.username)}</div>
+        <div class="s">${fmtNum(r.num_users)} 人在看 · ${esc(r.country||"")}</div></div>`).join("")
+      :'<div class="hint">暂时没有直播间，点右下角刷新。</div>';
+    $$("#adultLiveGrid [data-room]").forEach(el=>el.onclick=()=>{
+      openPage(el.dataset.room,
+        `<iframe src="https://chaturbate.com/embed/${encodeURIComponent(el.dataset.room)}/"
+          style="width:100%;height:100%;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe>`);
+      $("#pageBody").style.overflow="hidden";
+    });
+  }catch(e){
+    $("#adultLiveGrid").innerHTML='<div class="hint">成人直播源加载失败（'+esc(e.message||String(e))
+      +'），可能需要能访问境外站点的网络。点右下角刷新重试。</div>';
+  }
+}
 $("#liveSearch").oninput=renderLive;
 $("#liveRefreshBtn").onclick=async()=>{
   try{await loadLivePlaylist("https://iptv-org.github.io/iptv/countries/cn.m3u","最新公开频道表");}
@@ -659,14 +722,26 @@ function renderMangaGrid(items){
 async function loadManga(){
   $("#mangaListTitle").textContent=mangaMode==="搜索"?"搜索："+mangaQuery:mangaMode;
   $("#mangaGrid").innerHTML='<div class="loading">加载漫画中…</div>';
-  if(mangaMode==="MangaDex源"){mangaSource="mangadex";return loadMangaDex();}
+  if(adultMode||mangaMode==="MangaDex源"){mangaSource="mangadex";return loadMangaDex();}
   mangaSource="kuaikan";
   try{
-    const items=mangaMode==="榜单推荐"?await kkHome()
-      :await kkSearch(mangaMode==="搜索"?mangaQuery:mangaMode);
+    let items;
+    if(mangaMode==="榜单推荐"){
+      try{items=await kkHome();}
+      catch(e1){
+        /* 首页解析失败就用搜索接口拼榜单 */
+        const parts=await Promise.allSettled([kkSearch("恋爱"),kkSearch("热血"),kkSearch("悬疑")]);
+        const seen=new Set();items=[];
+        parts.forEach(r=>{if(r.status==="fulfilled")r.value.forEach(m=>{
+          if(!seen.has(m.id)){seen.add(m.id);items.push(m);}});});
+        if(!items.length)throw e1;
+      }
+    }else{
+      items=await kkSearch(mangaMode==="搜索"?mangaQuery:mangaMode);
+    }
     renderMangaGrid(items);
   }catch(e){
-    toast("快看源加载失败，自动切换 MangaDex 源");
+    toast("快看源失败（"+(e.message||e)+"），自动切换 MangaDex 源");
     mangaSource="mangadex";loadMangaDex();
   }
 }
@@ -674,7 +749,8 @@ async function loadMangaDex(){
   try{
     const p=new URLSearchParams({limit:"24"});
     p.append("includes[]","cover_art");
-    p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");
+    if(adultMode){p.append("contentRating[]","erotica");p.append("contentRating[]","pornographic");}
+    else{p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");}
     p.append("availableTranslatedLanguage[]","zh");
     if(mangaMode==="搜索")p.set("title",mangaQuery);else p.set("order[followedCount]","desc");
     const data=await fetchJSON("https://api.mangadex.org/manga?"+p.toString());
@@ -686,7 +762,7 @@ async function loadMangaDex(){
         cover:file?`https://uploads.mangadex.org/covers/${m.id}/${file}.256.jpg`:"",sub:"MangaDex"};
     }));
   }catch(e){
-    $("#mangaGrid").innerHTML='<div class="hint">两个漫画源都加载失败，检查网络后点分类重试。</div>';
+    $("#mangaGrid").innerHTML='<div class="hint">两个漫画源都加载失败（'+esc(e.message||String(e))+'）。点右下角刷新重试，或换个分类。</div>';
   }
 }
 function renderMangaShelf(){
@@ -730,7 +806,7 @@ async function loadChaptersMD(id,title,resume){
   try{
     const p=new URLSearchParams({limit:"500"});
     p.append("translatedLanguage[]","zh");p.append("translatedLanguage[]","en");
-    p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");
+    ["safe","suggestive","erotica","pornographic"].forEach(r=>p.append("contentRating[]",r));
     p.set("order[chapter]","asc");
     const [detail,feed]=await Promise.all([
       fetchJSON(`https://api.mangadex.org/manga/${id}?includes[]=cover_art`),
@@ -887,6 +963,16 @@ function novelSources(book){
 }
 async function loadBookText(book){
   if(novelTexts[book.slug])return novelTexts[book.slug];
+  if(book.asset){
+    const raw=await fetch("novels/"+book.slug+".txt.gz.b64").then(r=>r.text());
+    const bin=atob(raw.replace(/\s/g,""));
+    const bytes=new Uint8Array(bin.length);
+    for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const text=await new Response(stream).text();
+    novelTexts[book.slug]=text;
+    return text;
+  }
   const sources=novelSources(book);
   const lastGood=store.get("novelSource","");
   sources.sort((a,b)=>(b.name===lastGood)-(a.name===lastGood));
@@ -898,6 +984,7 @@ async function loadBookText(book){
       const bin=atob(raw.replace(/\s/g,""));
       const bytes=new Uint8Array(bin.length);
       for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+      if(typeof DecompressionStream==="undefined")throw new Error("系统不支持解压");
       const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
       const text=await new Response(stream).text();
       if(!text||text.length<10000||!text.includes("## "))throw new Error("内容不对");
@@ -921,7 +1008,7 @@ function renderNovelShelf(){
   const prog=store.get("novelProgress",{});
   const slugs=[...new Set([...novelShelfSlugs(),...Object.keys(prog)])];
   const list=slugs.map(slug=>{
-    const book=NOVEL_BOOKS.find(b=>b.slug===slug);
+    const book=[...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===slug);
     if(!book)return null;
     return {book,prog:prog[slug]};
   }).filter(Boolean)
@@ -932,9 +1019,9 @@ function renderNovelShelf(){
        <div class="t">📖 ${esc(book.title)}</div>
        <div class="s">${prog?"读到 "+esc(prog.chapterTitle||""):"还没开始读"}</div></div>
        <button data-unshelf="${esc(book.slug)}">移出</button></div>`).join("")+"</div>"
-    :'<div class="hint">书架是空的。读过的书会自动进书架，也可以在下面点「＋书架」。</div>';
+    :'';
   $$("#novelShelf [data-nshelf]").forEach(el=>el.onclick=()=>{
-    const book=NOVEL_BOOKS.find(b=>b.slug===el.dataset.nshelf);
+    const book=[...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===el.dataset.nshelf);
     if(book)openNovelBook(book,true);
   });
   $$("#novelShelf [data-unshelf]").forEach(el=>el.onclick=e=>{
@@ -947,7 +1034,8 @@ function renderNovelShelf(){
 }
 function renderNovelDiscovery(){
   const shelf=new Set([...novelShelfSlugs(),...Object.keys(store.get("novelProgress",{}))]);
-  const pool=NOVEL_BOOKS.filter(b=>!shelf.has(b.slug));
+  let pool=adultMode?ADULT_BOOKS:NOVEL_BOOKS.filter(b=>!shelf.has(b.slug));
+  if(!pool.length)pool=NOVEL_BOOKS;
   const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,10);
   $("#novelBooks").innerHTML=shuffled.map(b=>
     `<div class="book" data-nbook="${esc(b.slug)}" style="margin:0">
@@ -956,15 +1044,16 @@ function renderNovelDiscovery(){
       <button class="chip" data-addshelf="${esc(b.slug)}" style="margin-top:8px">＋书架</button></div>`).join("")
     ||'<div class="hint">书都在书架里了。</div>';
   $$("#novelBooks [data-nbook]").forEach(el=>el.onclick=()=>
-    openNovelBook(NOVEL_BOOKS.find(b=>b.slug===el.dataset.nbook)));
+    openNovelBook([...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===el.dataset.nbook)));
   $$("#novelBooks [data-addshelf]").forEach(el=>el.onclick=e=>{
     e.stopPropagation();
-    toggleShelf(NOVEL_BOOKS.find(b=>b.slug===el.dataset.addshelf));
+    toggleShelf([...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===el.dataset.addshelf));
   });
 }
 function initNovel(){
-  renderNovelShelf();
-  renderNovelDiscovery();
+  try{renderNovelDiscovery();}catch(e){
+    $("#novelBooks").innerHTML='<div class="hint">发现列表加载出错，点右下角刷新。</div>';}
+  try{renderNovelShelf();}catch(e){}
 }
 async function openNovelBook(book,resume){
   novelBook=book;
@@ -1378,8 +1467,8 @@ $("#musicUrlBtn").onclick=()=>{
 /* ===== 热更新 ===== */
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
-$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.3";
+if($("#updateBtn"))$("#updateBtn").onclick=()=>{
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.8";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1412,7 +1501,7 @@ $("#refreshBtn").onclick=()=>{
   toast("刷新中…");
   if(tab==="image"){imgPage=1;loadImages();}
   else if(tab==="video")loadVideo();
-  else if(tab==="live")renderChannels();
+  else if(tab==="live"){if(adultMode)loadAdultLive();else renderLive();}
   else if(tab==="manga")loadManga();
   else if(tab==="novel"){renderNovelShelf();renderNovelDiscovery();}
   else if(tab==="music"){
@@ -1421,6 +1510,161 @@ $("#refreshBtn").onclick=()=>{
     else loadChart(musicCat);
   }
 };
+
+/* ===== 设置 + 成人版（关于版本号连点五次） ===== */
+let adultMode=store.get("adultMode",false);
+if(store.get("adultResetOnExit",true)&&adultMode){
+  adultMode=false;store.set("adultMode",false);
+}
+const ADULT_BOOKS=[
+ {title:"金瓶梅",slug:"jinpingmei",page:"金瓶梅詞話（萬曆本）",author:"兰陵笑笑生 · 明",intro:"西门庆与潘金莲，世情小说巅峰。",asset:true},
+ {title:"肉蒲团",slug:"rouputuan",page:"肉蒲團",author:"李渔 · 清",intro:"未央生寻欢作乐，终悟空门。",asset:true}
+];
+function applyAdultTheme(){
+  document.body.classList.toggle("adult",adultMode);
+  document.title=adultMode?"拾光·成人版":"拾光";
+  const labels=adultMode
+    ?{image:"写真",video:"热舞",live:"直播",manga:"成人漫画",novel:"成人小说",music:"音乐"}
+    :{image:"图片",video:"视频",live:"直播",manga:"漫画",novel:"小说",music:"音乐"};
+  $$("nav button").forEach(b=>{
+    if(!labels[b.dataset.tab])return;
+    b.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=labels[b.dataset.tab];});
+  });
+}
+function setAdultMode(on){
+  adultMode=on;store.set("adultMode",on);applyAdultTheme();
+  Object.keys(inited).forEach(k=>delete inited[k]);
+  closeOverlay("page");
+  const tab=document.querySelector("nav button.on").dataset.tab;
+  switchTab(tab);
+  toast(on?"已进入成人版（设置里版本号再连点五次退出）":"已退出成人版");
+}
+let versionTaps=0,versionTapTimer=null;
+function openSettings(){
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.8";
+  openPage("设置",`
+  <div class="detailBody" style="padding-top:14px">
+    <div class="secTitle">通用</div>
+    <div class="list">
+      <div class="row"><div class="grow"><div class="t">默认壁纸</div>
+        <div class="s">图片板块打开时先看哪种</div></div>
+        <button id="setImgDevice">${esc(imgDevice)}壁纸</button></div>
+      <div class="row"><div class="grow"><div class="t">小说字号</div>
+        <div class="s">当前 ${novelFont}px</div></div>
+        <button id="setFontMinus">A-</button><button id="setFontPlus">A+</button></div>
+      <div class="row"><div class="grow"><div class="t">小说背景</div>
+        <div class="s">${novelTheme==="sepia"?"护眼黄":novelTheme==="paper"?"纸白":"夜间"}</div></div>
+        <button id="setNovelTheme">切换</button></div>
+      <div class="row"><div class="grow"><div class="t">音乐播放模式</div>
+        <div class="s">${esc(musicMode)}</div></div>
+        <button id="setMusicMode">切换</button></div>
+      <div class="row"><div class="grow"><div class="t">退出后恢复正常版</div>
+        <div class="s">${store.get("adultResetOnExit",true)?"开：关掉 App 再打开是正常版":"关：记住成人版状态"}</div></div>
+        <button id="setAdultReset">${store.get("adultResetOnExit",true)?"开":"关"}</button></div>
+    </div>
+    <div class="secTitle">数据</div>
+    <div class="toolbar">
+      <button id="setClearHistory">清空历史</button>
+      <button id="setClearFav">清空收藏</button>
+      <button id="setClearShelf">清空书架与进度</button>
+    </div>
+    <div class="secTitle">更新</div>
+    <div class="toolbar">
+      <button class="primary" id="setCheckUpdate">检查热更新</button>
+      <button id="setClearUpdate">退回内置版</button>
+    </div>
+    <div class="hint">热更新只换界面和内容源；原生功能（直播播放器、下载）要覆盖安装新版 APK，收藏历史都保留。</div>
+    <div class="secTitle">源自检</div>
+    <div class="toolbar"><button class="primary" id="setSelfTest">一键检测所有源</button></div>
+    <div class="list" id="selfTestList"></div>
+    <div class="secTitle">关于</div>
+    <div class="list">
+      <div class="row" id="aboutVersion"><div class="grow">
+        <div class="t">拾光${adultMode?"·成人版":""}</div>
+        <div class="s">版本 ${esc(cur)}</div></div></div>
+      <div class="row"><div class="grow"><div class="t">功能</div>
+        <div class="s">图片/视频/直播/漫画/小说/音乐一体，源挂了自动切换，右下角悬浮刷新。</div></div></div>
+    </div>
+  </div>`);
+  $("#setImgDevice").onclick=e=>{
+    imgDevice=imgDevice==="手机"?"电脑":"手机";store.set("imgDevice",imgDevice);
+    e.target.textContent=imgDevice+"壁纸";toast("默认壁纸："+imgDevice);
+  };
+  $("#setFontMinus").onclick=()=>{novelFont=Math.max(14,novelFont-2);store.set("novelFont",novelFont);openSettings();};
+  $("#setFontPlus").onclick=()=>{novelFont=Math.min(28,novelFont+2);store.set("novelFont",novelFont);openSettings();};
+  $("#setNovelTheme").onclick=()=>{
+    novelTheme=novelTheme===""?"sepia":novelTheme==="sepia"?"paper":"";
+    store.set("novelTheme",novelTheme);openSettings();
+  };
+  $("#setMusicMode").onclick=()=>{
+    musicMode=musicMode==="顺序"?"随机":musicMode==="随机"?"单曲":"顺序";
+    store.set("musicMode",musicMode);openSettings();
+  };
+  $("#setAdultReset").onclick=()=>{
+    store.set("adultResetOnExit",!store.get("adultResetOnExit",true));
+    openSettings();
+  };
+  $("#setClearHistory").onclick=()=>{store.set("history",[]);toast("历史已清空");};
+  $("#setClearFav").onclick=()=>{store.set("favs",[]);toast("收藏已清空");};
+  $("#setClearShelf").onclick=()=>{
+    store.set("novelShelf",[]);store.set("novelProgress",{});
+    store.set("mangaProgress",{});toast("书架与进度已清空");
+  };
+  $("#setCheckUpdate").onclick=()=>{
+    if(window.AndroidBridge&&updateUrl()){toast("正在检查更新…");AndroidBridge.checkUpdate(updateUrl(),false);}
+    else toast("浏览器里不能热更新");
+  };
+  $("#setClearUpdate").onclick=()=>{if(window.AndroidBridge)AndroidBridge.clearHotUpdate();};
+  $("#setSelfTest").onclick=async()=>{
+    const tests=[
+      ["图片 Wallhaven","https://wallhaven.cc/api/v1/search?purity=100&page=1",""],
+      ["视频 B站","https://api.bilibili.com/x/web-interface/popular?ps=1&pn=1","https://www.bilibili.com"],
+      ["漫画 快看","https://api.kuaikanmanhua.com/v1/search/topic?q=test&limit=1","https://www.kuaikanmanhua.com"],
+      ["小说 jsDelivr","https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/version.json",""],
+      ["音乐 网易云","https://music.163.com/api/playlist/detail?id=3778678","https://music.163.com"],
+      ["直播 频道表","https://iptv-org.github.io/iptv/countries/cn.m3u",""]
+    ];
+    const box=$("#selfTestList");
+    box.innerHTML=tests.map(t=>'<div class="row"><div class="grow"><div class="t">'+t[0]+'</div><div class="s">检测中…</div></div></div>').join("");
+    for(let i=0;i<tests.length;i++){
+      const row=box.children[i].querySelector(".s");
+      const t0=Date.now();
+      try{
+        const txt=await fetchTimeout(tests[i][1],tests[i][2],12000);
+        row.textContent="✅ 通（"+Math.round((Date.now()-t0)/100)/10+"秒，"+txt.length+"字节）";
+      }catch(e){row.textContent="❌ 不通："+(e.message||e);}
+    }
+  };
+  $("#aboutVersion").onclick=()=>{
+    versionTaps++;
+    clearTimeout(versionTapTimer);
+    versionTapTimer=setTimeout(()=>versionTaps=0,2500);
+    if(versionTaps>=5){
+      versionTaps=0;
+      if(adultMode){setAdultMode(false);return;}
+      const row=$("#aboutVersion");
+      if(row.dataset.asking)return;
+      row.dataset.asking="1";
+      row.innerHTML=`<div class="grow"><div class="t">输入密码</div>
+        <div class="s">成人版需要密码，并确认已满 18 岁</div></div>
+        <input type="password" inputmode="numeric" id="adultPw" placeholder="密码"
+          style="width:110px;background:var(--card);border:1px solid var(--line);color:var(--text);
+          border-radius:999px;padding:10px 14px;font-size:15px;outline:none">
+        <button class="primary" id="adultPwBtn">进入</button>`;
+      const tryEnter=()=>{
+        const pw=$("#adultPw").value;
+        let h=5381;for(const c of pw)h=((h*33)+c.charCodeAt(0))>>>0;
+        if(h===2088328921)setAdultMode(true);
+        else{toast("密码不对");$("#adultPw").value="";}
+      };
+      $("#adultPwBtn").onclick=tryEnter;
+      $("#adultPw").onkeydown=e=>{if(e.key==="Enter")tryEnter();};
+      $("#adultPw").focus();
+    }
+  };
+}
+$("#settingsBtn").onclick=openSettings;
+applyAdultTheme();
 /* 启动 */
 switchTab("image");
 if(window.AndroidBridge&&updateUrl())AndroidBridge.checkUpdate(updateUrl(),true);
