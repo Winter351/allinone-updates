@@ -147,6 +147,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
   <div class="now" id="liveNow">选频道播放（横屏全屏），央视和卫视在最前面。</div>
   <div class="toolbar">
     <input type="search" id="liveSearch" placeholder="搜频道，如 CCTV-5 / 湖南 / 体育">
+    <button id="liveSpeedBtn">测速</button>
     <button id="liveRefreshBtn">刷新频道表</button>
   </div>
   <div class="toolbar">
@@ -675,6 +676,20 @@ function playLive(title,url){
   addHistory("live",title,url);
   $$("#liveList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
 }
+async function speedTestLive(){
+  toast("正在测速…");
+  const sample=liveChannels.slice(0,40);
+  await Promise.all(sample.map(async c=>{
+    const t0=Date.now();
+    try{
+      await fetchText(c.url);
+      c._ms=Date.now()-t0;
+    }catch(e){c._ms=99999;}
+  }));
+  liveChannels.sort((a,b)=>(a._ms||99999)-(b._ms||99999));
+  renderLive();
+  toast("测速完成，快的排前面了");
+}
 function renderLive(){
   const q=$("#liveSearch").value.trim().toLowerCase();
   const order=["全部","我的","央视","综合","新闻","电影","体育","娱乐","少儿","音乐","纪录","文化","教育","生活","财经","经典","其他","宗教"];
@@ -687,7 +702,7 @@ function renderLive(){
   items.forEach(c=>{
     const row=document.createElement("div");row.className="row";row.dataset.url=c.url;
     row.innerHTML=`<img loading="lazy" src="${esc(c.logo||"")}" alt="" style="width:56px;height:42px" onerror="this.style.visibility='hidden'">
-      <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}</div></div>`;
+      <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}${c._ms&&c._ms<99999?" · "+c._ms+"ms":c._ms?" · 不通":""}</div></div>`;
     const rec=document.createElement("button");rec.className="star";rec.textContent="⏺";
     rec.title="录屏";
     rec.onclick=e=>{e.stopPropagation();
@@ -796,6 +811,7 @@ async function loadAdultLive(gender){
       +'），可能需要能访问境外站点的网络。点右下角刷新重试。</div>';
   }
 }
+$("#liveSpeedBtn")&&($("#liveSpeedBtn").onclick=speedTestLive);
 $("#liveSearch").oninput=renderLive;
 $("#liveRefreshBtn").onclick=async()=>{
   try{await loadLivePlaylist("https://iptv-org.github.io/iptv/countries/cn.m3u","最新公开频道表");}
@@ -1058,7 +1074,7 @@ async function readChapter(i){
   store.set("mangaProgress",prog);renderMangaShelf();
   addHistory("manga",mangaTitle+" "+ch.label,mangaId+"|"+mangaTitle);
   openReader(mangaTitle+" "+ch.label,'<div class="loading">加载页面中…</div>',
-    `<button id="chPrev">上一话</button><button id="chNext">下一话</button>`);
+    `<button id="chPrev">上一话</button><button id="chNext">下一话</button><button id="mangaDlBtn">⬇ 离线</button>`);
   $("#chPrev").onclick=()=>readChapter(mangaChapterIdx-1);
   $("#chNext").onclick=()=>readChapter(mangaChapterIdx+1);
   try{
@@ -1072,6 +1088,14 @@ async function readChapter(i){
       pages=splitTop(arr).map(x=>String(nuxtResolve(x,vals))).filter(x=>x.startsWith("http"));
     }
     if(!pages.length)throw new Error("no pages");
+    window.__mangaPages=pages;
+    const dl=$("#mangaDlBtn");
+    if(dl)dl.onclick=()=>{
+      if(window.AndroidBridge&&AndroidBridge.downloadImages)
+        AndroidBridge.downloadImages(JSON.stringify(pages),
+          mangaTitle+" "+ch.label);
+      else toast("离线下载要装新版 App");
+    };
     $("#readerBody").innerHTML='<div class="pages">'+pages.map(u=>
       `<img loading="lazy" src="${esc(u)}" alt="" referrerpolicy="no-referrer">`).join("")+
       `</div><div class="chapNav"><button id="chPrev2">上一话</button>
@@ -1302,7 +1326,8 @@ function novelReaderTools(){
   return `<button id="fontMinus">A-</button><button id="fontPlus">A+</button>
           <button id="novelThemeBtn">背景</button>
           <button id="novelTradBtn">${novelTrad?"简体":"繁體"}</button>
-          <button id="novelTtsBtn">${ttsOn?"⏹ 停":"🔊 听书"}</button>`;
+          <button id="novelTtsBtn">${ttsOn?"⏹ 停":"🔊 听书"}</button>
+          <button id="novelBookmarkBtn">🔖</button>`;
 }
 async function convertNovelText(){
   const el=$("#novelText");if(!el||!novelRawText)return;
@@ -1351,7 +1376,26 @@ function bindNovelTools(){
   const tr=$("#novelTradBtn");
   if(tr)tr.onclick=()=>{novelTrad=!novelTrad;tr.textContent=novelTrad?"简体":"繁體";convertNovelText();};
   const tt=$("#novelTtsBtn");
-  if(tt)tt.onclick=toggleTts;
+  if(tt){
+    tt.onclick=toggleTts;
+    tt.oncontextmenu=e=>{e.preventDefault();
+      const mins=prompt("听书定时关闭（分钟，0=关）","30");
+      if(mins===null)return;
+      if(window.__ttsTimer)clearTimeout(window.__ttsTimer);
+      const m=parseInt(mins)||0;
+      if(m>0){window.__ttsTimer=setTimeout(stopTts,m*60*1000);toast(m+" 分钟后停止听书");}
+    };
+  }
+  const bm=$("#novelBookmarkBtn");
+  if(bm)bm.onclick=()=>{
+    if(!novelBook)return;
+    const marks=store.get("novelBookmarks",[]);
+    marks.unshift({slug:novelBook.slug,title:novelBook.title,
+      chapterIdx:novelChapterIdx,
+      chapterTitle:(novelChapters[novelChapterIdx]||{}).title||"",ts:Date.now()});
+    store.set("novelBookmarks",marks.slice(0,50));
+    toast("书签已加");
+  };
 }
 function showNovelText(title,text,navHtml){
   stopTts();novelRawText=text;
@@ -1819,7 +1863,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.15";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.16";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1892,6 +1936,78 @@ function setAdultMode(on){
   toast(on?"已进入成人版（设置里版本号再连点五次退出）":"已退出成人版");
 }
 let versionTaps=0,versionTapTimer=null;
+function bindSettingsExtras(){
+  const dw=$("#dailyWallToggle");
+  if(dw){
+    dw.textContent=store.get("dailyWall",false)?"开":"关";
+    dw.onclick=()=>{
+      const next=!store.get("dailyWall",false);
+      store.set("dailyWall",next);
+      dw.textContent=next?"开":"关";
+      toast(next?"每日自动换壁纸已开":"每日自动换壁纸已关");
+      if(next)maybeDailyWallpaper(true);
+    };
+  }
+  const rb=$("#recordingsBtn");
+  if(rb)rb.onclick=()=>{
+    if(window.AndroidBridge&&AndroidBridge.listRecordings)AndroidBridge.listRecordings();
+    else toast("录屏管理要装新版 App");
+  };
+  const be=$("#backupExportBtn");
+  if(be)be.onclick=()=>{
+    const data={};
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);data[k]=localStorage.getItem(k);
+    }
+    const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="拾光备份.json";a.click();
+    toast("备份已导出");
+  };
+  const bf=$("#backupFile");
+  if(bf)bf.onchange=()=>{
+    const f=bf.files[0];if(!f)return;
+    f.text().then(t=>{
+      const data=JSON.parse(t);
+      Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+      toast("备份已导入，重启软件生效");
+    }).catch(()=>toast("备份文件不对"));
+  };
+}
+window.__recordings=function(b64){
+  try{
+    const items=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    openPage("录屏文件（"+items.length+"）",items.length
+      ?'<div class="list">'+items.map((v,i)=>
+        `<div class="row"><div class="grow"><div class="t">${esc(v.title)}</div>
+         <div class="s">${(v.size/1048576).toFixed(1)}MB</div></div>
+         <button data-recplay="${i}">▶</button>
+         <button data-recdel="${esc(v.url)}">删除</button></div>`).join("")+"</div>"
+      :'<div class="hint">还没录过。直播界面点 ⏺ 录屏。</div>');
+    $$("#pageBody [data-recplay]").forEach(b=>b.onclick=()=>{
+      const v=items[+b.dataset.recplay];
+      if(window.AndroidBridge&&AndroidBridge.playNative)AndroidBridge.playNative(v.url,v.title);
+    });
+    $$("#pageBody [data-recdel]").forEach(b=>b.onclick=()=>{
+      if(window.AndroidBridge&&AndroidBridge.deleteRecording)
+        AndroidBridge.deleteRecording(b.dataset.recdel);
+      b.closest(".row").remove();toast("已删除");
+    });
+  }catch(e){toast("录屏列表读取失败");}
+};
+async function maybeDailyWallpaper(force){
+  if(!store.get("dailyWall",false)&&!force)return;
+  const today=new Date().toISOString().slice(0,10);
+  if(!force&&store.get("dailyWallDate","")===today)return;
+  try{
+    const d=await fetchJSON("https://wallhaven.cc/api/v1/search?categories=100&purity=100&sorting=random&ratios=portrait");
+    const pic=(d.data||[])[0];
+    if(pic&&window.AndroidBridge&&AndroidBridge.setWallpaper){
+      AndroidBridge.setWallpaper(pic.path);
+      store.set("dailyWallDate",today);
+    }
+  }catch(e){}
+}
 function bindAutoRecordToggle(){
   const b=$("#autoRecordToggle");if(!b)return;
   const on=store.get("autoRecord",false);
@@ -1905,8 +2021,8 @@ function bindAutoRecordToggle(){
   };
 }
 function openSettings(){
-  setTimeout(bindAutoRecordToggle,50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.15";
+  setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.16";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -1920,6 +2036,17 @@ function openSettings(){
       <div class="row"><div class="grow"><div class="t">小说背景</div>
         <div class="s">${novelTheme==="sepia"?"护眼黄":novelTheme==="paper"?"纸白":"夜间"}</div></div>
         <button id="setNovelTheme">切换</button></div>
+      <div class="row"><div class="grow"><div class="t">每日自动换壁纸</div>
+        <div class="s">每天打开软件自动换一张新壁纸</div></div>
+        <button id="dailyWallToggle">关</button></div>
+      <div class="row"><div class="grow"><div class="t">录屏文件</div>
+        <div class="s">看录了什么、删除</div></div>
+        <button id="recordingsBtn">管理</button></div>
+      <div class="row"><div class="grow"><div class="t">数据备份</div>
+        <div class="s">收藏/书架/进度导出导入</div></div>
+        <button id="backupExportBtn">导出</button>
+        <label class="btn" for="backupFile">导入</label>
+        <input type="file" id="backupFile" accept=".json,application/json" style="display:none"></div>
       <div class="row"><div class="grow"><div class="t">直播自动录屏</div>
         <div class="s">打开直播就自动录，存 Movies/拾光录屏</div></div>
         <button id="autoRecordToggle">关</button></div>
@@ -2053,6 +2180,7 @@ function autoCheckUpdate(){
 }
 window.autoCheckUpdate=autoCheckUpdate;
 autoCheckUpdate();
+setTimeout(()=>maybeDailyWallpaper(false),3000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheckUpdate();});
 window.addEventListener("focus",autoCheckUpdate);
 </script>
