@@ -318,7 +318,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 
 <div class="overlay" id="imgViewer">
   <div class="bar"><button data-close="imgViewer">←</button><div class="t" id="imgViewerTitle"></div>
-  <button id="imgFavBtn">★ 收藏</button><button id="imgSaveBtn">保存</button><button id="imgWallBtn">设壁纸</button>
+  <button id="imgFavBtn">★ 收藏本图</button><button id="imgFavSetBtn">☆ 收藏套图</button><button id="imgSaveBtn">保存</button><button id="imgWallBtn">设壁纸</button>
   <button id="imgPrev">‹</button><button id="imgNext">›</button></div>
   <div class="body"><img id="imgViewerImg" alt=""></div>
 </div>
@@ -429,7 +429,7 @@ function renderFavSection(){
     const f=items[+el.dataset.favitem];
     if(f.type==="live"){switchTab("live");playLive(f.title,f.url);}
     else if(f.type==="music"){switchTab("music");playMusicByUrl(f.title,f.url);}
-    else if(f.type==="image"){switchTab("image");imgItems=[{title:f.title,thumb:f.url,full:f.url}];renderImages();showImage(0);}
+    else if(f.type==="image"||f.type==="imageset"){inited.image=true;switchTab("image");imgItems=f.url.split("\n").map(u=>({title:f.title,thumb:u,full:u}));showImage(0);}
     else if(f.type==="manga"){switchTab("manga");const[id,t]=f.url.split("|");loadChapters(id,t||f.title);}
     else if(f.type==="novel"){switchTab("novel");readWikiPage(f.url);}
     else{switchTab("video");if(f.url.startsWith("BV"))openBili(f.url,f.title);else playVideoUrl(f.title,f.url);}
@@ -454,7 +454,7 @@ function openFavOrHistory(kind){
     const f=items[+el.dataset.item];closeOverlay("page");
     if(f.type==="live"){switchTab("live");playLive(f.title,f.url);}
     else if(f.type==="music"){switchTab("music");playMusicByUrl(f.title,f.url);}
-    else if(f.type==="image"){switchTab("image");imgItems=[{title:f.title,thumb:f.url,full:f.url}];renderImages();showImage(0);}
+    else if(f.type==="image"||f.type==="imageset"){inited.image=true;switchTab("image");imgItems=f.url.split("\n").map(u=>({title:f.title,thumb:u,full:u}));showImage(0);}
     else if(f.type==="manga"){switchTab("manga");const[id,t]=f.url.split("|");loadChapters(id,t||f.title);}
     else if(f.type==="novel"){switchTab("novel");readWikiPage(f.url);}
     else{switchTab("video");if(f.url.startsWith("BV"))openBili(f.url,f.title);else playVideoUrl(f.title,f.url);}
@@ -608,7 +608,7 @@ function showImage(i){
   pre.onload=()=>{if(imgItems[imgIdx]===it)imgEl.src=it.full;};
   pre.src=it.full;
   imgZoomed=false;imgEl.style.transform="";
-  $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏":"★ 收藏";
+  $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏本图":"★ 收藏本图";
   $("#imgViewer").classList.add("on");
   addHistory("image",it.title,it.full);
 }
@@ -631,6 +631,11 @@ $("#imgViewer").addEventListener("touchend",e=>{
 },{passive:true});
 $("#imgNext").onclick=()=>showImage(imgIdx+1);
 $("#imgFavBtn").onclick=()=>{const it=imgItems[imgIdx];toggleFav("image",it.title,it.full);showImage(imgIdx);};
+$("#imgFavSetBtn").onclick=()=>{
+  const it=imgItems[imgIdx];
+  toggleFav("imageset",it.title,imgItems.map(i=>i.full).join("\n"));
+  toast(isFav("imageset",imgItems.map(i=>i.full).join("\n"))?"已收藏整套":"已取消收藏套图");
+};
 $("#imgWallBtn").onclick=()=>{
   const it=imgItems[imgIdx];
   if(window.AndroidBridge&&AndroidBridge.setWallpaper)AndroidBridge.setWallpaper(it.full);
