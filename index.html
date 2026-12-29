@@ -318,8 +318,8 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 
 <div class="overlay" id="imgViewer">
   <div class="bar"><button data-close="imgViewer">←</button><div class="t" id="imgViewerTitle"></div>
-  <button id="imgFavBtn">★ 收藏本图</button><button id="imgFavSetBtn">☆ 收藏套图</button><button id="imgSaveBtn">保存</button><button id="imgWallBtn">设壁纸</button>
-  <button id="imgPrev">‹</button><button id="imgNext">›</button></div>
+  <button id="imgFavBtn">★本图</button><button id="imgFavSetBtn">☆套图</button><button id="imgSaveBtn">保存</button><button id="imgWallBtn">设壁纸</button>
+  </div>
   <div class="body"><img id="imgViewerImg" alt=""></div>
 </div>
 
@@ -608,7 +608,7 @@ function showImage(i){
   pre.onload=()=>{if(imgItems[imgIdx]===it)imgEl.src=it.full;};
   pre.src=it.full;
   imgZoomed=false;imgEl.style.transform="";
-  $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏本图":"★ 收藏本图";
+  $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏本图":"★本图";
   $("#imgViewer").classList.add("on");
   addHistory("image",it.title,it.full);
 }
