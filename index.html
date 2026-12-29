@@ -654,7 +654,42 @@ function renderImgCats(){
     imgCat=v;imgQuery=imgCats()[v].q;imgCatsCode=imgCats()[v].c;
     $("#imgSearch").value="";renderImgCats();loadImages(true);});
 }
-function initImage(){renderImgCats();loadImages(true);}
+const SET_SOURCES={"日韩套图":"misskon.com","华语套图":"everia.club","日系套图":"zerojav.com","写真套图":"hotgirl.asia"};
+let setSource="日韩套图",setPage=1;
+async function loadSets(reset){
+  if(reset)setPage=1+Math.floor(Math.random()*20);
+  $("#imgLoading").style.display="";$("#imgLoading").textContent="加载套图中…";
+  try{
+    const url="https://"+SET_SOURCES[setSource]+"/wp-json/wp/v2/posts?per_page=12&page="+setPage+"&_fields=title,content";
+    const posts=await fetchJSON(url,"https://"+SET_SOURCES[setSource]+"/");
+    const setList=[];
+    posts.forEach(p=>{
+      const title=(p.title.rendered||"套图").replace(/<[^>]+>/g,"").trim();
+      const imgs=[...new Set((p.content.rendered.match(/https?:\/\/[^"\s]+\.(?:jpg|jpeg|png|webp)/gi)||[])
+        .filter(u=>!u.includes("-150x")&&!u.includes("thumb")))];
+      if(imgs.length>=3)setList.push({title,imgs});
+    });
+    $("#imgGrid").className="grid2";
+    $("#imgGrid").innerHTML=setList.map((s,i)=>
+      `<div class="card" data-set="${i}"><img class="thumb34" loading="lazy" src="${esc(s.imgs[0])}" referrerpolicy="no-referrer">
+       <div class="t">${esc(s.title)}</div><div class="s">${s.imgs.length} 张 · 点开整套看</div></div>`).join("")
+      ||'<div class="hint">没拉到套图，点刷新换一批。</div>';
+    $$("#imgGrid [data-set]").forEach(el=>el.onclick=()=>{
+      const s=setList[+el.dataset.set];
+      imgItems=s.imgs.map(u=>({title:s.title,thumb:u,full:u}));
+      showImage(0);
+    });
+    $("#imgMore").style.display="";
+  }catch(e){
+    $("#imgGrid").innerHTML='<div class="hint">套图源加载失败，点刷新重试。</div>';
+  }
+  $("#imgLoading").style.display="none";
+}
+function initImage(){
+  $("#imgDevice").style.display="none";
+  chips($("#imgCats"),Object.keys(SET_SOURCES),setSource,v=>{setSource=v;loadSets(true);});
+  loadSets(true);
+}
 $("#imgFile").onchange=e=>{
   const files=[...e.target.files];if(!files.length)return;
   imgItems=files.map(f=>({title:f.name,thumb:URL.createObjectURL(f),full:URL.createObjectURL(f)})).concat(imgItems);
