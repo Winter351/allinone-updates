@@ -471,7 +471,14 @@ function showImage(i){
   imgIdx=(i+imgItems.length)%imgItems.length;
   const it=imgItems[imgIdx];
   $("#imgViewerTitle").textContent=it.title+"（"+(imgIdx+1)+"/"+imgItems.length+"）";
-  $("#imgViewerImg").src=it.full;imgZoomed=false;$("#imgViewerImg").style.transform="";
+  const imgEl=$("#imgViewerImg");
+  imgEl.referrerPolicy="no-referrer";
+  imgEl.onerror=()=>{if(imgEl.src!==it.thumb)imgEl.src=it.thumb;};
+  imgEl.src=it.thumb;
+  const pre=new Image();pre.referrerPolicy="no-referrer";
+  pre.onload=()=>{if(imgItems[imgIdx]===it)imgEl.src=it.full;};
+  pre.src=it.full;
+  imgZoomed=false;imgEl.style.transform="";
   $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏":"★ 收藏";
   $("#imgViewer").classList.add("on");
   addHistory("image",it.title,it.full);
@@ -1234,7 +1241,15 @@ function novelSources(book){
 async function loadBookText(book){
   if(novelTexts[book.slug])return novelTexts[book.slug];
   if(book.asset){
-    const raw=await fetch("novels/"+book.slug+".txt.gz.b64").then(r=>r.text());
+    let raw=null;
+    const urls=[
+      "https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/"+book.slug+".txt.gz.b64",
+      "https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/"+book.slug+".txt.gz.b64",
+      "novels/"+book.slug+".txt.gz.b64"];
+    for(const u of urls){
+      try{raw=await fetchTimeout(u,"",30000);if(raw&&raw.length>1000)break;}catch(e){}
+    }
+    if(!raw)throw new Error("成人小说源都失败");
     const bin=atob(raw.replace(/\s/g,""));
     const bytes=new Uint8Array(bin.length);
     for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
@@ -1732,7 +1747,7 @@ async function playMusicAt(i){
   if(i<0||i>=musicQueue.length)return;
   musicIdx=i;
   const it=musicQueue[i],a=$("#audioPlayer");
-  if(it.id&&it.url.includes("outer/url")){
+  if(it.id){
     try{
       const u=await fetchJSON("https://music.163.com/api/song/enhance/player/url?ids="
         +encodeURIComponent(JSON.stringify([it.id]))+"&br=128000",NETEASE_REF);
@@ -1933,7 +1948,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.21";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.22";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2105,7 +2120,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.21";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.22";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
