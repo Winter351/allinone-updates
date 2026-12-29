@@ -128,7 +128,6 @@ body.adult .musicPlayer{background:linear-gradient(145deg,#2a1218,#1a0d12)}
 .videoRow img{width:128px;height:72px;object-fit:cover;border-radius:10px}
 .floatBack{position:absolute;top:14px;left:14px;z-index:20;width:42px;height:42px;
   border-radius:50%;background:#000a;color:#fff;font-size:20px;border:0}
-.overlay{position:relative}
 
 /* music player v3 like mainstream apps */
 .musicPlayer{position:relative;overflow:hidden;border-radius:24px;padding:26px 20px 20px;
@@ -164,6 +163,17 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 .tonearm::before{content:"";position:absolute;top:-14px;left:50%;transform:translateX(-50%);
   width:28px;height:28px;border-radius:50%;background:#c8cedb;box-shadow:0 2px 8px #0009}
 .musicPlayer.playing .tonearm{transform:rotate(32deg)}
+
+/* half-screen player */
+#halfPlayer{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column}
+#halfPlayer.on{display:flex}
+#halfPlayer .stage{position:relative;background:#000;aspect-ratio:16/9;width:100%}
+#halfPlayer video{width:100%;height:100%;object-fit:contain;background:#000}
+#halfPlayer .stageBar{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;
+  padding:10px;background:linear-gradient(#000a,#0000);z-index:2}
+#halfPlayer .stageBar button{background:#0008;color:#fff;border:0;border-radius:999px;padding:7px 13px}
+#halfPlayer .recs{flex:1;overflow-y:auto;padding:12px}
+#halfPlayer .recs h3{margin:4px 0 10px}
 </style>
 </head>
 <body>
@@ -325,6 +335,19 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
   <div class="body" id="readerBody"></div>
 </div>
 
+
+<div id="halfPlayer">
+  <div class="stage">
+    <video id="halfVideo" controls playsinline></video>
+    <div class="stageBar">
+      <button id="halfBack">← 返回</button>
+      <span id="halfTitle" style="color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button id="halfRecord">⏺ 录屏</button>
+      <button id="halfFull">⛶ 全屏</button>
+    </div>
+  </div>
+  <div class="recs"><h3>推荐</h3><div id="halfRecs"></div></div>
+</div>
 <div id="toast"></div>
 <script src="hls.min.js"></script>
 <script>
@@ -708,11 +731,8 @@ async function loadAdultVideos(cat,more){
       });
       const titles=cards.map(c=>c.dataset.vtitle);
       const i=cards.indexOf(el);
-      if(window.AndroidBridge&&AndroidBridge.playNativeList)
-        AndroidBridge.playNativeList(JSON.stringify(urls),JSON.stringify(titles),i);
-      else if(window.AndroidBridge&&AndroidBridge.playNative)
-        AndroidBridge.playNative(urls[i],titles[i]);
-      else openPage(el.dataset.vtitle,
+      openHalfPlayer(urls.map((u,k)=>({url:u,title:titles[k]})),i);
+      if(false)openPage(el.dataset.vtitle,
         `<iframe src="${esc(el.dataset.embed)}" style="width:100%;height:100%;border:0"
           allow="autoplay; fullscreen" allowfullscreen></iframe>`);
       addHistory("video",titles[i],urls[i]);
@@ -757,13 +777,8 @@ try{liveChannels=store.get("myChannels",[]).concat(liveChannels);}catch(e){}
 let liveGroup="全部";
 function playLive(title,url){
   $("#liveNow").textContent="📺 "+title;
-  if(window.AndroidBridge&&AndroidBridge.playNativeList){
-    const idx=Math.max(0,liveChannels.findIndex(c=>c.url===url));
-    AndroidBridge.playNativeList(JSON.stringify(liveChannels.map(c=>c.url)),
-      JSON.stringify(liveChannels.map(c=>c.title)),idx);
-  }
-  else if(window.AndroidBridge&&AndroidBridge.playNative){AndroidBridge.playNative(url,title);}
-  else playStream($("#livePlayer"),url);
+  openHalfPlayer(liveChannels.map(c=>({url:c.url,title:c.title})),
+    Math.max(0,liveChannels.findIndex(c=>c.url===url)));
   addHistory("live",title,url);
   $$("#liveList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
 }
@@ -863,12 +878,7 @@ function loadAdultTv(){
   });
   $$("#adultLiveGrid [data-tv]").forEach(el=>el.onclick=()=>{
     const i=+el.dataset.tv;
-    if(window.AndroidBridge&&AndroidBridge.playNativeList)
-      AndroidBridge.playNativeList(JSON.stringify(ADULT_TV.map(x=>x[1])),
-        JSON.stringify(ADULT_TV.map(x=>x[0])),i);
-    else if(window.AndroidBridge&&AndroidBridge.playNative)
-      AndroidBridge.playNative(ADULT_TV[i][1],ADULT_TV[i][0]);
-    else toast("成人电视要装新版 App");
+    openHalfPlayer(ADULT_TV.map(x=>({url:x[1],title:x[0]})),i);
     addHistory("live",ADULT_TV[i][0],ADULT_TV[i][1]);
   });
 }
@@ -2320,6 +2330,48 @@ function autoCheckUpdate(){
   AndroidBridge.checkUpdate(updateUrl(),true);
 }
 window.autoCheckUpdate=autoCheckUpdate;
+
+let halfHls=null,halfItems=[],halfIdx=0;
+function openHalfPlayer(items,idx){
+  halfItems=items;halfIdx=idx;
+  const it=items[idx];
+  $("#halfTitle").textContent=it.title||"";
+  $("#halfPlayer").classList.add("on");
+  const v=$("#halfVideo");
+  v.muted=true;
+  if(halfHls){halfHls.destroy();halfHls=null;}
+  if(/\.m3u8(\?|$)/i.test(it.url)&&window.Hls&&Hls.isSupported()){
+    halfHls=new Hls();halfHls.loadSource(it.url);halfHls.attachMedia(v);
+    halfHls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+    halfHls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)toast("播放失败："+(d.details||"源不通"));});
+  }else{
+    v.src=it.url;v.play().catch(()=>toast("播放失败，点全屏用播放器试"));
+  }
+  $("#halfRecs").innerHTML=items.map((x,i)=>
+    `<div class="row" data-half="${i}"><div class="grow"><div class="t">${esc(x.title||"")}</div>
+     <div class="s">${i===idx?"正在播放":"点开播放"}</div></div></div>`).join("");
+  $$("#halfRecs [data-half]").forEach(el=>el.onclick=()=>openHalfPlayer(halfItems,+el.dataset.half));
+  addHistory("video",it.title||"",it.url);
+}
+$("#halfBack").onclick=()=>{
+  const v=$("#halfVideo");v.pause();v.removeAttribute("src");v.load();
+  if(halfHls){halfHls.destroy();halfHls=null;}
+  $("#halfPlayer").classList.remove("on");
+};
+$("#halfFull").onclick=()=>{
+  const it=halfItems[halfIdx];
+  if(window.AndroidBridge&&AndroidBridge.playNativeList)
+    AndroidBridge.playNativeList(JSON.stringify(halfItems.map(x=>x.url)),
+      JSON.stringify(halfItems.map(x=>x.title||"")),halfIdx);
+  else if(window.AndroidBridge&&AndroidBridge.playNative)
+    AndroidBridge.playNative(it.url,it.title||"");
+};
+$("#halfRecord").onclick=()=>{
+  const it=halfItems[halfIdx];
+  if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+    AndroidBridge.playNativeRecord(it.url,it.title||"");
+  else toast("录屏需要新版软件");
+};
 autoCheckUpdate();
 if(window.AndroidBridge&&AndroidBridge.setAdultModeNative)AndroidBridge.setAdultModeNative(adultMode);
 applyLightTheme();
