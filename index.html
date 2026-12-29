@@ -98,6 +98,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 </head>
 <body>
 <div id="floatBtns">
+  <button id="refreshBtn" title="刷新">↻</button>
   <button id="historyBtn" title="历史">◷</button>
   <button id="favBtn" title="收藏">★</button>
 </div>
@@ -170,7 +171,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
     <input type="file" id="novelFile" accept=".txt,text/plain">
   </div>
   <div id="novelShelf"></div>
-  <div class="secTitle">发现 <span class="more"><button class="chip" id="novelShuffle">换一批</button></span></div>
+  <div class="secTitle">发现</div>
   <div id="novelBooks" class="grid2"></div>
   <div id="novelList"></div>
 </section>
@@ -1120,7 +1121,6 @@ async function searchNovel(q){
       :'<div class="hint">在线源连不上，书架里也没有这本。可以打开本地 txt 看。</div>';
   }
 }
-$("#novelShuffle").onclick=()=>renderNovelDiscovery();
 $("#novelSearchBtn").onclick=()=>{
   const q=$("#novelSearch").value.trim();if(q)searchNovel(q);else toast("先输入书名");
 };
@@ -1406,6 +1406,20 @@ $("#updateBtn").onclick=()=>{
     else toast("浏览器里不能热更新");
   };
   $("#updClear").onclick=()=>{if(window.AndroidBridge)AndroidBridge.clearHotUpdate();};
+};
+$("#refreshBtn").onclick=()=>{
+  const tab=document.querySelector("nav button.on").dataset.tab;
+  toast("刷新中…");
+  if(tab==="image"){imgPage=1;loadImages();}
+  else if(tab==="video")loadVideo();
+  else if(tab==="live")renderChannels();
+  else if(tab==="manga")loadManga();
+  else if(tab==="novel"){renderNovelShelf();renderNovelDiscovery();}
+  else if(tab==="music"){
+    if(musicCat==="歌单广场")loadPlaylistSquare();
+    else if(musicCat==="我的歌单")loadMyPlaylist();
+    else loadChart(musicCat);
+  }
 };
 /* 启动 */
 switchTab("image");
