@@ -1604,7 +1604,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.8";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.9";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1678,7 +1678,7 @@ function setAdultMode(on){
 }
 let versionTaps=0,versionTapTimer=null;
 function openSettings(){
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.8";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.9";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -1813,7 +1813,18 @@ $("#settingsBtn").onclick=openSettings;
 applyAdultTheme();
 /* 启动 */
 switchTab("image");
-if(window.AndroidBridge&&updateUrl())AndroidBridge.checkUpdate(updateUrl(),true);
+let lastUpdateCheck=0;
+function autoCheckUpdate(){
+  if(!window.AndroidBridge||!updateUrl())return;
+  if(Date.now()-lastUpdateCheck<60000)return;
+  lastUpdateCheck=Date.now();
+  AndroidBridge.checkUpdate(updateUrl(),true);
+}
+window.autoCheckUpdate=autoCheckUpdate;
+autoCheckUpdate();
+setInterval(autoCheckUpdate,5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheckUpdate();});
+window.addEventListener("focus",autoCheckUpdate);
 </script>
 </body>
 </html>
