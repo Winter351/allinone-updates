@@ -152,10 +152,9 @@ body.adult .musicPlayer{background:linear-gradient(180deg,#33141d,#160a0f)}
 body.adult .musicPlayer .controls button.main{background:#e5484d;box-shadow:0 10px 26px #e5484d66}
 body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 
-.musicPlayer.full{position:fixed;inset:0;z-index:90;border-radius:0;overflow-y:auto;
-  padding:56px 24px 30px;display:flex;flex-direction:column;justify-content:center}
-.musicPlayer.full .disc{width:min(72vw,300px);height:min(72vw,300px)}
-#musicCloseBtn{display:none;position:absolute;top:16px;left:16px;width:42px;height:42px;
+
+
+#musicCloseBtn{display:none!important;position:absolute;top:16px;left:16px;width:42px;height:42px;
   border-radius:50%;background:#ffffff18;color:#fff;border:0;font-size:20px;z-index:2}
 .musicPlayer.full #musicCloseBtn{display:block}
 </style>
@@ -1800,7 +1799,7 @@ async function playMusicAt(i){
   $("#musicCover").src=it.cover||"";
   $("#musicFavBtn").classList.toggle("on",isFav("music",it.url));
   a.src=it.url;a.play().catch(()=>toast("这首播不了（可能要 VIP），换一首"));
-  $("#musicPlayerCard").classList.add("full");
+
   $("#musicPlayBtn").textContent="⏸";
   $("#musicPlayerCard").classList.add("playing");
   $$("#musicList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===it.url));
