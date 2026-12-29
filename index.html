@@ -191,6 +191,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
     <label class="btn" for="imgFile">本地</label>
     <input type="file" id="imgFile" accept="image/*" multiple>
   </div>
+  <button class="primary" id="openWallBtn" style="margin:8px 12px">打开壁纸（原版）</button>
   <div class="chips" id="imgDevice"></div>
   <div class="chips" id="imgCats"></div>
   <div id="imgGrid" class="waterfall"></div>
@@ -696,6 +697,9 @@ async function loadSets(reset){
   $("#imgLoading").style.display="none";
 }
 function initImage(){
+  const wb=$("#openWallBtn");if(wb)wb.onclick=()=>{
+    if(window.AndroidBridge&&AndroidBridge.openWallpaper)AndroidBridge.openWallpaper();
+    else toast("装新版 App");};
   if(adultMode){
     $("#imgDevice").style.display="none";
     chips($("#imgCats"),Object.keys(SET_SOURCES),setSource,v=>{setSource=v;loadSets(true);});
@@ -2206,7 +2210,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"2.5.0.3";
+  const cur=window.AndroidBridge?AndroidBridge.version():"2.5.0.7";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2384,7 +2388,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.5.0.3";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.5.0.7";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
