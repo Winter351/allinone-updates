@@ -479,15 +479,18 @@ let imgItems=[],imgIdx=0,imgPage=1,imgQuery="",imgCat="热门";
 const IMG_CATS_PC={"热门":{q:"",c:"111"},"美女":{q:"woman portrait",c:"001"},"二次元美女":{q:"anime girl",c:"010"},
 "风景":{q:"nature landscape",c:"100"},"动漫":{q:"anime",c:"010"},"游戏":{q:"video game",c:"100"},
 "汽车":{q:"car",c:"100"},"城市":{q:"city night",c:"100"},"太空":{q:"space nebula",c:"100"},
-"山水":{q:"mountain lake",c:"100"},"猫":{q:"cat",c:"100"},"抽象":{q:"abstract",c:"100"}};
+"山水":{q:"mountain lake",c:"100"},"猫":{q:"cat",c:"100"},"抽象":{q:"abstract",c:"100"},
+"Konachan源":{q:"__konachan",c:"010"},"Safebooru源":{q:"__safebooru",c:"010"},"Danbooru源":{q:"__danbooru",c:"010"},"Picsum源":{q:"__picsum",c:"100"}};
 const IMG_CATS_PHONE={"热门":{q:"",c:"111"},"美女":{q:"woman portrait",c:"001"},"二次元美女":{q:"anime girl",c:"010"},
 "风景":{q:"nature",c:"100"},"动漫":{q:"anime",c:"010"},"可爱":{q:"cute",c:"111"},
 "猫":{q:"cat",c:"100"},"花":{q:"flowers",c:"100"},"城市":{q:"city",c:"100"},
-"太空":{q:"stars sky",c:"100"},"美食":{q:"food",c:"100"},"抽象":{q:"gradient abstract",c:"100"}};
+"太空":{q:"stars sky",c:"100"},"美食":{q:"food",c:"100"},"抽象":{q:"gradient abstract",c:"100"},
+"Konachan源":{q:"__konachan",c:"010"},"Safebooru源":{q:"__safebooru",c:"010"},"Danbooru源":{q:"__danbooru",c:"010"},"Picsum源":{q:"__picsum",c:"100"}};
 let imgDevice=store.get("imgDevice","手机");
 const IMG_CATS_ADULT={"性感美女":{q:"sexy woman",c:"001"},"内衣":{q:"lingerie",c:"001"},
 "泳装":{q:"bikini",c:"001"},"丝袜":{q:"stockings",c:"001"},"旗袍":{q:"cheongsam",c:"001"},
-"二次元":{q:"sexy anime girl",c:"010"},"热门":{q:"woman",c:"001"}};
+"二次元":{q:"sexy anime girl",c:"010"},"热门":{q:"woman",c:"001"},
+"Konachan源":{q:"__konachan",c:"010"},"Danbooru源":{q:"__danbooru",c:"010"}};
 function imgCats(){return adultMode?IMG_CATS_ADULT:(imgDevice==="电脑"?IMG_CATS_PC:IMG_CATS_PHONE);}
 let imgCatsCode="111";
 async function loadKonachan(){
@@ -499,6 +502,36 @@ async function loadKonachan(){
 }
 async function loadImages(reset){
   if(reset){imgPage=1;imgItems=[];$("#imgGrid").innerHTML="";}
+  if(imgQuery&&imgQuery.startsWith("__")){
+    $("#imgLoading").style.display="block";$("#imgLoading").textContent="加载中…";
+    try{
+      let items=[];
+      if(imgQuery==="__konachan"){
+        const d=await fetchJSON("https://konachan.com/post.json?limit=40&page="+imgPage+"&tags="
+          +(adultMode?"rating:questionable":"rating:safe"),"https://konachan.com");
+        items=(d||[]).map(y=>({title:(y.tags||"").split(" ").slice(0,3).join(" "),
+          thumb:y.preview_url,full:y.file_url}));
+      }else if(imgQuery==="__safebooru"){
+        const d=await fetchJSON("https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&pid="+(imgPage-1));
+        items=(d||[]).map(y=>({title:"Safebooru "+y.id,
+          thumb:"https://safebooru.org/thumbnails/"+y.directory+"/thumbnail_"+y.image,
+          full:"https://safebooru.org/images/"+y.directory+"/"+y.image}));
+      }else if(imgQuery==="__danbooru"){
+        const d=await fetchJSON("https://danbooru.donmai.us/posts.json?limit=40&page="+imgPage
+          +"&tags="+(adultMode?"rating:q":"rating:g"));
+        items=(d||[]).filter(y=>y.preview_file_url).map(y=>({title:(y.tag_string||"").split(" ").slice(0,3).join(" "),
+          thumb:y.preview_file_url,full:y.large_file_url||y.file_url}));
+      }else if(imgQuery==="__picsum"){
+        const d=await fetchJSON("https://picsum.photos/v2/list?page="+imgPage+"&limit=24");
+        items=d.map(y=>({title:y.author,thumb:"https://picsum.photos/id/"+y.id+"/400/500",
+          full:"https://picsum.photos/id/"+y.id+"/1200/900"}));
+      }
+      imgItems=imgItems.concat(items);renderImages();
+      $("#imgLoading").style.display="none";
+      $("#imgMore").style.display=items.length?"block":"none";
+    }catch(e){$("#imgLoading").textContent="这个源加载失败，换个源试试。";}
+    return;
+  }
   $("#imgLoading").style.display="block";$("#imgLoading").textContent="加载壁纸中…";
   const sort=imgCat==="最新"?"date_added":"toplist";
   const ratio=imgDevice==="电脑"?"landscape":"portrait";
@@ -731,8 +764,8 @@ async function loadAdultVideos(cat,more){
       });
       const titles=cards.map(c=>c.dataset.vtitle);
       const i=cards.indexOf(el);
-      openHalfPlayer(urls.map((u,k)=>({url:u,title:titles[k],
-        thumb:(cards[k].querySelector("img")||{}).src||""})),i);
+      openEmbedHalf(cards.map(c=>({embed:c.dataset.embed,title:c.dataset.vtitle,
+        thumb:(c.querySelector("img")||{}).src||""})),i);
       if(false)openPage(el.dataset.vtitle,
         `<iframe src="${esc(el.dataset.embed)}" style="width:100%;height:100%;border:0"
           allow="autoplay; fullscreen" allowfullscreen></iframe>`);
@@ -2009,7 +2042,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.28";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.29";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2060,7 +2093,9 @@ if(store.get("adultResetOnExit",true)&&adultMode){
 }
 const ADULT_BOOKS=[
  {title:"金瓶梅",slug:"jinpingmei",page:"金瓶梅詞話（萬曆本）",author:"兰陵笑笑生 · 明",intro:"西门庆与潘金莲，世情小说巅峰。",asset:true},
- {title:"肉蒲团",slug:"rouputuan",page:"肉蒲團",author:"李渔 · 清",intro:"未央生寻欢作乐，终悟空门。",asset:true}
+ {title:"肉蒲团",slug:"rouputuan",page:"肉蒲團",author:"李渔 · 清",intro:"未央生寻欢作乐，终悟空门。",asset:true},
+ {title:"绣榻野史",slug:"xiutayeshi",page:"繡榻野史",author:"吕天成 · 明",intro:"东门生与金氏，艳情小说。",asset:true},
+ {title:"痴婆子传",slug:"chipozizhuan",page:"癡婆子傳",author:"芙蓉主人 · 明",intro:"上官阿娜自述，艳情小说。",asset:true}
 ];
 function applyAdultTheme(){
   document.body.classList.toggle("adult",adultMode);
@@ -2181,7 +2216,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.28";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.29";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -2343,6 +2378,27 @@ function autoCheckUpdate(){
 window.autoCheckUpdate=autoCheckUpdate;
 
 let halfHls=null,halfItems=[],halfIdx=0;
+function openEmbedHalf(items,idx){
+  halfItems=items;halfIdx=idx;
+  const it=items[idx];
+  $("#halfTitle").textContent=it.title||"";
+  $("#halfPlayer").classList.add("on");
+  const stage=document.querySelector("#halfPlayer .stage");
+  let frame=$("#halfFrame");
+  if(!frame){
+    frame=document.createElement("iframe");frame.id="halfFrame";
+    frame.style.cssText="width:100%;height:100%;border:0;background:#000";
+    frame.allow="autoplay; fullscreen";frame.allowFullscreen=true;
+    stage.insertBefore(frame,stage.firstChild);
+  }
+  $("#halfVideo").style.display="none";
+  frame.style.display="";frame.src=it.embed;
+  $("#halfRecs").innerHTML='<div class="grid2">'+items.map((y,i)=>
+    `<div class="card" data-half="${i}"><img class="thumb16" loading="lazy" src="${esc(y.thumb)}" alt="" referrerpolicy="no-referrer">
+     <div class="t">${esc(y.title||"")}</div><div class="s">${i===idx?"正在播放":"点开播放"}</div></div>`).join("")+"</div>";
+  $$("#halfRecs [data-half]").forEach(el=>el.onclick=()=>openEmbedHalf(halfItems,+el.dataset.half));
+  addHistory("video",it.title||"",it.embed);
+}
 function openHalfPlayer(items,idx){
   if(window.AndroidBridge&&AndroidBridge.playHalf){
     AndroidBridge.playHalf(JSON.stringify(items.map(x=>x.url)),
@@ -2372,6 +2428,8 @@ function openHalfPlayer(items,idx){
   addHistory("video",it.title||"",it.url);
 }
 $("#halfBack").onclick=()=>{
+  const frame=$("#halfFrame");if(frame){frame.src="about:blank";frame.style.display="none";}
+  $("#halfVideo").style.display="";
   const v=$("#halfVideo");v.pause();v.removeAttribute("src");v.load();
   if(halfHls){halfHls.destroy();halfHls=null;}
   $("#halfPlayer").classList.remove("on");
