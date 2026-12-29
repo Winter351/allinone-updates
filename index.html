@@ -170,7 +170,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
     <input type="file" id="novelFile" accept=".txt,text/plain">
   </div>
   <div id="novelShelf"></div>
-  <div class="secTitle">名著书架 <span class="more">点开选章节直接读</span></div>
+  <div class="secTitle">发现 <span class="more"><button class="chip" id="novelShuffle">换一批</button></span></div>
   <div id="novelBooks" class="grid2"></div>
   <div id="novelList"></div>
 </section>
@@ -861,7 +861,17 @@ const NOVEL_BOOKS=[
  {title:"儒林外史",slug:"rulin",page:"儒林外史",author:"吴敬梓 · 清",intro:"科举时代读书人众生相。"},
  {title:"官场现形记",slug:"guanchang",page:"官場現形記",author:"李伯元 · 清",intro:"晚清官场讽刺小说。"},
  {title:"镜花缘",slug:"jinghuayuan",page:"鏡花緣",author:"李汝珍 · 清",intro:"海外游历，女儿国、君子国。"},
- {title:"老残游记",slug:"laocan",page:"老殘遊記",author:"刘鹗 · 清",intro:"江湖郎中老残的游历见闻。"}
+ {title:"老残游记",slug:"laocan",page:"老殘遊記",author:"刘鹗 · 清",intro:"江湖郎中老残的游历见闻。"},
+ {title:"济公全传",slug:"jigong",page:"濟公全傳",author:"郭小亭 · 清",intro:"活佛济公，惩恶扬善。"},
+ {title:"彭公案",slug:"penggong",page:"彭公案",author:"贪梦道人 · 清",intro:"彭公断案，侠客相助。"},
+ {title:"施公案",slug:"shigong",page:"施公案",author:"清代公案小说",intro:"施公断案，黄天霸护卫。"},
+ {title:"杨家将演义",slug:"yangjia",page:"楊家將演義",author:"熊大木 · 明",intro:"杨家满门忠烈。"},
+ {title:"西游补",slug:"xiyouhou",page:"西遊補",author:"董说 · 明",intro:"孙悟空梦游青青世界。"},
+ {title:"绿野仙踪",slug:"lvyexianzong",page:"綠野仙蹤",author:"李百川 · 清",intro:"冷于冰修仙行侠。"},
+ {title:"野叟曝言",slug:"yesou",page:"野叟曝言",author:"夏敬渠 · 清",intro:"文素臣经世致用。"},
+ {title:"歧路灯",slug:"qiludeng",page:"歧路燈",author:"李绿园 · 清",intro:"谭绍闻浪子回头。"},
+ {title:"女仙外史",slug:"nuxian",page:"女仙外史",author:"吕熊 · 清",intro:"唐赛儿起义，嫦娥下凡。"},
+ {title:"二刻拍案惊奇",slug:"erke",page:"二刻拍案驚奇",author:"凌濛初 · 明",intro:"明代短篇小说集续编。"}
 ];
 function fetchTimeout(url,referer,ms){
   return Promise.race([fetchText(url,referer),
@@ -897,26 +907,63 @@ async function loadBookText(book){
   }
   throw lastErr||new Error("所有源都失败");
 }
+function novelShelfSlugs(){return store.get("novelShelf",[]);}
+function isOnShelf(slug){return novelShelfSlugs().includes(slug);}
+function toggleShelf(book){
+  let shelf=novelShelfSlugs();
+  if(shelf.includes(book.slug)){shelf=shelf.filter(x=>x!==book.slug);toast("已移出书架");}
+  else{shelf.unshift(book.slug);toast("已加入书架");}
+  store.set("novelShelf",shelf);
+  renderNovelShelf();renderNovelDiscovery();
+}
 function renderNovelShelf(){
   const prog=store.get("novelProgress",{});
-  const list=Object.values(prog).sort((a,b)=>b.ts-a.ts).slice(0,10);
+  const slugs=[...new Set([...novelShelfSlugs(),...Object.keys(prog)])];
+  const list=slugs.map(slug=>{
+    const book=NOVEL_BOOKS.find(b=>b.slug===slug);
+    if(!book)return null;
+    return {book,prog:prog[slug]};
+  }).filter(Boolean)
+    .sort((a,b)=>((b.prog&&b.prog.ts)||0)-((a.prog&&a.prog.ts)||0));
   $("#novelShelf").innerHTML=list.length?
-    '<div class="secTitle">继续阅读</div><div class="list">'+list.map(b=>
-      `<div class="row" data-nshelf="${esc(b.slug||b.page)}"><div class="grow">
-       <div class="t">${esc(b.title)}</div><div class="s">读到 ${esc(b.chapterTitle||"")}，点开继续</div></div>
-       <button>继续</button></div>`).join("")+"</div>":"";
+    '<div class="secTitle">我的书架</div><div class="list">'+list.map(({book,prog})=>
+      `<div class="row" data-nshelf="${esc(book.slug)}"><div class="grow">
+       <div class="t">📖 ${esc(book.title)}</div>
+       <div class="s">${prog?"读到 "+esc(prog.chapterTitle||""):"还没开始读"}</div></div>
+       <button data-unshelf="${esc(book.slug)}">移出</button></div>`).join("")+"</div>"
+    :'<div class="hint">书架是空的。读过的书会自动进书架，也可以在下面点「＋书架」。</div>';
   $$("#novelShelf [data-nshelf]").forEach(el=>el.onclick=()=>{
-    const book=NOVEL_BOOKS.find(b=>b.slug===el.dataset.nshelf||b.page===el.dataset.nshelf);
+    const book=NOVEL_BOOKS.find(b=>b.slug===el.dataset.nshelf);
     if(book)openNovelBook(book,true);
+  });
+  $$("#novelShelf [data-unshelf]").forEach(el=>el.onclick=e=>{
+    e.stopPropagation();
+    const prog2=store.get("novelProgress",{});delete prog2[el.dataset.unshelf];
+    store.set("novelProgress",prog2);
+    store.set("novelShelf",novelShelfSlugs().filter(x=>x!==el.dataset.unshelf));
+    renderNovelShelf();renderNovelDiscovery();toast("已移出书架");
+  });
+}
+function renderNovelDiscovery(){
+  const shelf=new Set([...novelShelfSlugs(),...Object.keys(store.get("novelProgress",{}))]);
+  const pool=NOVEL_BOOKS.filter(b=>!shelf.has(b.slug));
+  const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,10);
+  $("#novelBooks").innerHTML=shuffled.map(b=>
+    `<div class="book" data-nbook="${esc(b.slug)}" style="margin:0">
+      <div class="t">📖 ${esc(b.title)}</div>
+      <div class="s">${esc(b.author)}<br>${esc(b.intro)}</div>
+      <button class="chip" data-addshelf="${esc(b.slug)}" style="margin-top:8px">＋书架</button></div>`).join("")
+    ||'<div class="hint">书都在书架里了。</div>';
+  $$("#novelBooks [data-nbook]").forEach(el=>el.onclick=()=>
+    openNovelBook(NOVEL_BOOKS.find(b=>b.slug===el.dataset.nbook)));
+  $$("#novelBooks [data-addshelf]").forEach(el=>el.onclick=e=>{
+    e.stopPropagation();
+    toggleShelf(NOVEL_BOOKS.find(b=>b.slug===el.dataset.addshelf));
   });
 }
 function initNovel(){
   renderNovelShelf();
-  $("#novelBooks").innerHTML=NOVEL_BOOKS.map((b,i)=>
-    `<div class="book" data-nbook="${i}" style="margin:0">
-      <div class="t">📖 ${esc(b.title)}</div>
-      <div class="s">${esc(b.author)}<br>${esc(b.intro)}</div></div>`).join("");
-  $$("#novelBooks [data-nbook]").forEach(el=>el.onclick=()=>openNovelBook(NOVEL_BOOKS[+el.dataset.nbook]));
+  renderNovelDiscovery();
 }
 async function openNovelBook(book,resume){
   novelBook=book;
@@ -938,9 +985,9 @@ async function openNovelBook(book,resume){
 function showNovelCatalog(book,resume){
   const prog=store.get("novelProgress",{})[book.slug];
   $("#pageTitle").textContent=book.title;
-  $("#pageTools").innerHTML=`<button id="novelFav">${isFav("novel",book.slug)?"★ 已收藏":"★ 收藏"}</button>`;
-  $("#novelFav").onclick=e=>{toggleFav("novel",book.title,book.slug);
-    e.target.textContent=isFav("novel",book.slug)?"★ 已收藏":"★ 收藏";};
+  $("#pageTools").innerHTML=`<button id="novelShelfBtn">${isOnShelf(book.slug)?"已在书架":"＋书架"}</button>`;
+  $("#novelShelfBtn").onclick=e=>{toggleShelf(book);
+    e.target.textContent=isOnShelf(book.slug)?"已在书架":"＋书架";};
   $("#pageBody").innerHTML=`
     <div class="detailHead"><div>
       <div class="t">${esc(book.title)}</div>
@@ -1009,7 +1056,9 @@ async function readNovelChapter(i){
     const prog=store.get("novelProgress",{});
     prog[novelBook.slug]={slug:novelBook.slug,page:novelBook.page,title:novelBook.title,
       chapterIdx:i,chapterTitle:ch.title,ts:Date.now()};
-    store.set("novelProgress",prog);renderNovelShelf();
+    store.set("novelProgress",prog);
+    if(!isOnShelf(novelBook.slug))store.set("novelShelf",[novelBook.slug,...novelShelfSlugs()]);
+    renderNovelShelf();
   }
   addHistory("novel",(novelBook?novelBook.title+" ":"")+ch.title,
     novelBook?novelBook.slug:ch.title);
@@ -1071,6 +1120,7 @@ async function searchNovel(q){
       :'<div class="hint">在线源连不上，书架里也没有这本。可以打开本地 txt 看。</div>';
   }
 }
+$("#novelShuffle").onclick=()=>renderNovelDiscovery();
 $("#novelSearchBtn").onclick=()=>{
   const q=$("#novelSearch").value.trim();if(q)searchNovel(q);else toast("先输入书名");
 };
@@ -1339,7 +1389,7 @@ $("#updateBtn").onclick=()=>{
 · 视频 B站热门/排行/分类/搜索，带选集和弹幕
 · 直播 73 个实测能通的频道，横屏全屏播放，可刷新频道表、自填源
 · 漫画 快看漫画榜单/搜索，详情/目录/继续阅读，挂了自动切 MangaDex
-· 小说 15 本名著多源自动切换（jsDelivr→Statically→GitHub→维基文库），目录/进度/字号/背景
+· 小说 25 本名著多源自动切换，书架固定读过/收藏的，发现列表每次换一批
 · 音乐 网易云四榜+歌单广场+我的歌单，搜歌、歌词、下载到手机
 
 热更新：打开 App 自动检查，有新版直接生效，收藏和进度保留。
