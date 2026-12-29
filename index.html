@@ -1497,7 +1497,8 @@ async function loadAdultMusic(cat){
   adultMusicCat=cat||adultMusicCat;
   const box=$("#adultMusic");
   box.innerHTML=`<div class="chips" id="adultMusicCats"></div>
-    <div class="now">成人音频 · 点开播放（B站源）</div>
+    <div id="adultMusicPlayer"></div>
+    <div class="now" id="adultMusicNow">成人音频 · 点一首直接播</div>
     <div id="adultMusicList" class="list"><div class="loading">加载中…</div></div>`;
   chips($("#adultMusicCats"),Object.keys(ADULT_MUSIC_CATS),adultMusicCat,
     v=>loadAdultMusic(v));
@@ -1516,10 +1517,13 @@ async function loadAdultMusic(cat){
         <button>▶</button></div>`).join("")
       :'<div class="hint">没找到，换个分类。</div>';
     $$("#adultMusicList [data-bvid]").forEach(el=>el.onclick=()=>{
-      openPage(el.dataset.btitle,
+      $("#adultMusicPlayer").innerHTML=
         `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(el.dataset.bvid)}&page=1&high_quality=1&danmaku=0&autoplay=1"
-          style="width:100%;height:100%;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe>`);
-      $("#pageBody").style.overflow="hidden";
+          style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"
+          allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      $("#adultMusicNow").textContent="▶ "+el.dataset.btitle;
+      $$("#adultMusicList .row").forEach(r=>r.classList.toggle("playing",r===el));
+      window.scrollTo({top:0,behavior:"smooth"});
     });
   }catch(e){
     $("#adultMusicList").innerHTML='<div class="hint">成人音频源加载失败（'+esc(e.message||String(e))+'），点右下角刷新重试。</div>';
