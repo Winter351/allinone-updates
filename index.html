@@ -2049,8 +2049,8 @@ if($("#updateBtn"))$("#updateBtn").onclick=()=>{
 源：
 · 图片 Wallhaven 壁纸库，可搜可分类，大图能保存到相册
 · 视频 B站热门/排行/分类/搜索，带选集和弹幕
-· 直播 73 个实测能通的频道，横屏全屏播放，可刷新频道表、自填源
-· 漫画 快看漫画榜单/搜索，详情/目录/继续阅读，挂了自动切 MangaDex
+· 直播 73 个频道，半屏播放+宫格随机推荐，手动全屏
+· 漫画 点开直接读，目录在阅读页右上角
 · 小说 25 本名著多源自动切换，书架固定读过/收藏的，发现列表每次换一批
 · 音乐 网易云四榜+歌单广场+我的歌单，搜歌、歌词、下载到手机
 
@@ -2237,16 +2237,12 @@ function openSettings(){
       <div class="row"><div class="grow"><div class="t">每日自动换壁纸</div>
         <div class="s">每天打开软件自动换一张新壁纸</div></div>
         <button id="dailyWallToggle">关</button></div>
-      <div class="row"><div class="grow"><div class="t">录屏文件</div>
-        <div class="s">看录了什么、删除</div></div>
         <button id="recordingsBtn">管理</button></div>
       <div class="row"><div class="grow"><div class="t">数据备份</div>
         <div class="s">收藏/书架/进度导出导入</div></div>
         <button id="backupExportBtn">导出</button>
         <label class="btn" for="backupFile">导入</label>
         <input type="file" id="backupFile" accept=".json,application/json" style="display:none"></div>
-      <div class="row"><div class="grow"><div class="t">直播自动录屏</div>
-        <div class="s">打开直播就自动录，存 Movies/拾光录屏</div></div>
         <button id="autoRecordToggle">关</button></div>
       <div class="row"><div class="grow"><div class="t">音乐播放模式</div>
         <div class="s">${esc(musicMode)}</div></div>
