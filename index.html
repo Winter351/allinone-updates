@@ -122,6 +122,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 </section>
 
 <section id="sec-video">
+  <div id="adultVideo" style="display:none"></div>
   <div class="toolbar">
     <input type="search" id="videoSearch" placeholder="搜视频，如 电影 / 纪录片 / 搞笑">
     <button class="primary" id="videoSearchBtn">搜索</button>
@@ -533,7 +534,60 @@ function playVideoUrl(title,url){
 function renderVideoCats(){
   chips($("#videoCats"),VIDEO_CATS,videoMode,v=>{videoMode=v;renderVideoCats();loadVideos(true);});
 }
-function initVideo(){renderVideoCats();loadVideos(true);}
+function initVideo(){
+  const box=$("#adultVideo");
+  [...$("#sec-video").children].forEach(el=>{
+    if(el.id!=="adultVideo")el.style.display=adultMode?"none":"";
+  });
+  box.style.display=adultMode?"":"none";
+  if(adultMode)loadAdultVideos("热门");else{renderVideoCats();loadVideos(true);}
+}
+let adultVideoCat="热门",adultVideoPage=1;
+const ADULT_VIDEO_CATS={"热门":"all","亚洲":"asian","日本":"japanese","欧美":"american",
+"制服":"uniform","丝袜":"stockings","人妻":"milf","学生妹":"schoolgirl"};
+async function loadAdultVideos(cat,more){
+  adultVideoCat=cat||adultVideoCat;
+  if(!more)adultVideoPage=1;
+  const box=$("#adultVideo");
+  if(!more)box.innerHTML=`<div class="toolbar">
+      <input type="search" id="adultVideoSearch" placeholder="搜成人视频（英文关键词更好）">
+      <button class="primary" id="adultVideoSearchBtn">搜索</button></div>
+    <div class="chips" id="adultVideoCats"></div>
+    <div id="adultVideoGrid" class="grid2"><div class="loading">加载中…</div></div>
+    <button class="loadMore" id="adultVideoMore" style="display:none">加载更多</button>`;
+  chips($("#adultVideoCats"),Object.keys(ADULT_VIDEO_CATS),adultVideoCat,
+    v=>loadAdultVideos(v));
+  $("#adultVideoSearchBtn").onclick=()=>{
+    const q=$("#adultVideoSearch").value.trim();
+    if(q)loadAdultVideos(q);
+  };
+  $("#adultVideoMore").onclick=()=>{adultVideoPage++;loadAdultVideos(adultVideoCat,true);};
+  const query=ADULT_VIDEO_CATS[adultVideoCat]||adultVideoCat;
+  try{
+    const d=await fetchJSON("https://www.eporner.com/api/v2/video/search/?query="
+      +encodeURIComponent(query)+"&per_page=24&page="+adultVideoPage
+      +"&thumbsize=big&order=top-weekly&gay=0&lq=0&format=json","https://www.eporner.com");
+    const videos=d.videos||[];
+    const html=videos.map(v=>
+      `<div class="card" data-embed="${esc(v.embed)}" data-vtitle="${esc(v.title)}">
+        <img class="thumb16" loading="lazy" src="${esc(v.default_thumb.src)}" alt="" referrerpolicy="no-referrer">
+        <div class="t">${esc(v.title)}</div>
+        <div class="s">${esc(v.length_min)} · ${fmtNum(v.views)} 次观看</div></div>`).join("");
+    const grid=$("#adultVideoGrid");
+    if(more)grid.innerHTML+=html;
+    else grid.innerHTML=html||'<div class="hint">没找到，换个关键词。</div>';
+    $("#adultVideoMore").style.display=videos.length?"":"none";
+    $$("#adultVideoGrid [data-embed]").forEach(el=>el.onclick=()=>{
+      openPage(el.dataset.vtitle,
+        `<iframe src="${esc(el.dataset.embed)}" style="width:100%;height:100%;border:0"
+          allow="autoplay; fullscreen" allowfullscreen></iframe>`);
+      $("#pageBody").style.overflow="hidden";
+    });
+  }catch(e){
+    $("#adultVideoGrid").innerHTML='<div class="hint">成人视频源加载失败（'+esc(e.message||String(e))
+      +'），境外源可能需要代理。点右下角刷新重试。</div>';
+  }
+}
 $("#videoMore").onclick=()=>{videoPage++;loadVideos(false);};
 $("#videoSearchBtn").onclick=()=>{
   const q=$("#videoSearch").value.trim();if(!q)return toast("先输入关键词");
@@ -1273,7 +1327,8 @@ async function loadChart(name){
   }catch(e){$("#musicList").innerHTML='<div class="hint">榜单加载失败，点榜单重试，或搜歌。</div>';}
 }
 async function searchMusic(q){
-  musicCat="搜索";renderMusicCats();
+  if(!adultMode)musicCat="搜索";
+  renderMusicCats();
   $("#musicList").innerHTML='<div class="loading">搜索中…</div>';
   try{
     const d=await fetchJSON("https://music.163.com/api/cloudsearch/pc?s="+encodeURIComponent(q)
@@ -1354,7 +1409,15 @@ async function loadPlaylistDetail(id,name){
     $("#pageBody").innerHTML='<div class="hint" style="padding:20px">歌单加载失败，返回重试。</div>';
   }
 }
+const ADULT_MUSIC_TABS={"ASMR":"ASMR 耳边","御姐音":"御姐音","助眠":"助眠 ASMR","性感嗓音":"性感 女声","我的歌单":""};
 function renderMusicCats(){
+  if(adultMode){
+    chips($("#musicCats"),Object.keys(ADULT_MUSIC_TABS),musicCat,v=>{
+      if(v==="我的歌单")loadMyPlaylist();
+      else{musicCat=v;renderMusicCats();searchMusic(ADULT_MUSIC_TABS[v]);}
+    });
+    return;
+  }
   chips($("#musicCats"),MUSIC_TABS,musicCat,v=>{if(v==="歌单广场")loadPlaylistSquare();else if(v==="我的歌单")loadMyPlaylist();else loadChart(v);});
 }
 async function loadLyric(id){
@@ -1399,7 +1462,9 @@ function nextMusic(auto){
   playMusicAt(n);
 }
 function initMusic(){
-  renderMusicCats();loadChart("热歌榜");
+  renderMusicCats();
+  if(adultMode){musicCat="ASMR";renderMusicCats();searchMusic(ADULT_MUSIC_TABS["ASMR"]);}
+  else loadChart("热歌榜");
   $("#musicModeBtn").textContent=musicMode;
   const a=$("#audioPlayer");
   a.addEventListener("timeupdate",()=>{
@@ -1500,7 +1565,7 @@ $("#refreshBtn").onclick=()=>{
   const tab=document.querySelector("nav button.on").dataset.tab;
   toast("刷新中…");
   if(tab==="image"){imgPage=1;loadImages();}
-  else if(tab==="video")loadVideo();
+  else if(tab==="video"){if(adultMode)loadAdultVideos();else loadVideos(true);}
   else if(tab==="live"){if(adultMode)loadAdultLive();else renderLive();}
   else if(tab==="manga")loadManga();
   else if(tab==="novel"){renderNovelShelf();renderNovelDiscovery();}
@@ -1524,7 +1589,7 @@ function applyAdultTheme(){
   document.body.classList.toggle("adult",adultMode);
   document.title=adultMode?"拾光·成人版":"拾光";
   const labels=adultMode
-    ?{image:"写真",video:"热舞",live:"直播",manga:"成人漫画",novel:"小说",music:"音乐"}
+    ?{image:"写真",video:"成人视频",live:"直播",manga:"成人漫画",novel:"小说",music:"音乐"}
     :{image:"图片",video:"视频",live:"直播",manga:"漫画",novel:"小说",music:"音乐"};
   $$("nav button").forEach(b=>{
     if(!labels[b.dataset.tab])return;
@@ -1618,11 +1683,11 @@ function openSettings(){
   $("#setSelfTest").onclick=async()=>{
     const tests=adultMode?[
       ["写真 Wallhaven成人分级","https://wallhaven.cc/api/v1/search?purity=110&categories=001&page=1",""],
-      ["热舞 B站搜索","https://api.bilibili.com/x/web-interface/search/all/v2?keyword=%E7%83%AD%E8%88%9E&page=1","https://www.bilibili.com"],
+      ["成人视频 Eporner","https://www.eporner.com/api/v2/video/search/?query=all&per_page=1&format=json","https://www.eporner.com"],
       ["成人直播 Chaturbate","https://chaturbate.com/api/ts/roomlist/room-list/?gender=f&limit=1","https://chaturbate.com"],
       ["成人漫画 MangaDex","https://api.mangadex.org/manga?limit=1&contentRating[]=erotica",""],
       ["小说 jsDelivr","https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/version.json",""],
-      ["音乐 网易云","https://music.163.com/api/playlist/detail?id=3778678","https://music.163.com"]
+      ["成人音频 网易云ASMR","https://music.163.com/api/cloudsearch/pc?s=ASMR&type=1&limit=1","https://music.163.com"]
     ]:[
       ["图片 Wallhaven","https://wallhaven.cc/api/v1/search?purity=100&page=1",""],
       ["视频 B站","https://api.bilibili.com/x/web-interface/popular?ps=1&pn=1","https://www.bilibili.com"],
