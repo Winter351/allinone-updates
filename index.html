@@ -127,6 +127,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
     <input type="search" id="videoSearch" placeholder="搜视频，如 电影 / 纪录片 / 搞笑">
     <button class="primary" id="videoSearchBtn">搜索</button>
     <label class="btn" for="videoFile">本地</label>
+    <button id="localLibBtn">本地媒体库</button>
     <input type="file" id="videoFile" accept="video/*">
   </div>
   <div class="chips" id="videoCats"></div>
@@ -619,6 +620,27 @@ $("#videoMore").onclick=()=>{videoPage++;loadVideos(false);};
 $("#videoSearchBtn").onclick=()=>{
   const q=$("#videoSearch").value.trim();if(!q)return toast("先输入关键词");
   videoMode="搜索";videoQuery=q;renderVideoCats();loadVideos(true);
+};
+window.__localMedia=function(b64){
+  try{
+    const items=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if(!items.length)return toast("手机里没扫到本地视频");
+    openPage("本地媒体库（"+items.length+"）",'<div class="list">'+items.map((v,i)=>
+      `<div class="row" data-local="${i}"><div class="grow">
+        <div class="t">${esc(v.title)}</div>
+        <div class="s">${v.duration?fmtDur(Math.round(v.duration/1000)):""} · ${(v.size/1048576).toFixed(1)}MB</div>
+       </div><button>▶</button></div>`).join("")+"</div>");
+    $$("#pageBody [data-local]").forEach(el=>el.onclick=()=>{
+      const i=+el.dataset.local;
+      if(window.AndroidBridge&&AndroidBridge.playNativeList)
+        AndroidBridge.playNativeList(JSON.stringify(items.map(x=>x.url)),
+          JSON.stringify(items.map(x=>x.title)),i);
+    });
+  }catch(e){toast("本地媒体库读取失败");}
+};
+$("#localLibBtn").onclick=()=>{
+  if(window.AndroidBridge&&AndroidBridge.listLocalMedia)AndroidBridge.listLocalMedia();
+  else toast("本地媒体库要装新版 App");
 };
 $("#videoFile").onchange=e=>{const f=e.target.files[0];if(f)playVideoUrl(f.name,URL.createObjectURL(f));};
 $("#videoUrlBtn").onclick=()=>{const u=$("#videoUrl").value.trim();if(u)playVideoUrl("链接视频",u);else toast("先粘贴链接");};
@@ -1724,7 +1746,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.11";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.12";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1798,7 +1820,7 @@ function setAdultMode(on){
 }
 let versionTaps=0,versionTapTimer=null;
 function openSettings(){
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.11";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.12";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
