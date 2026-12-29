@@ -461,6 +461,7 @@ function closeOverlay(id){
 }
 $$("[data-close]").forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
 window.__handleBack=()=>{
+  if($("#halfPlayer").classList.contains("on")){$("#halfBack").click();return true;}
   for(const id of ["imgViewer","reader","page"])if($("#"+id).classList.contains("on")){closeOverlay(id);return true;}
   return false;
 };
