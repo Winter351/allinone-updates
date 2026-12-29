@@ -206,6 +206,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
       <button id="musicNextBtn">⏭</button>
       <button id="musicQueueBtn" title="播放列表">列表</button>
       <button id="musicDownloadBtn" title="下载这首">⬇</button>
+      <button id="sleepBtn" title="睡眠定时">🌙</button>
     </div>
   </div>
   <div class="toolbar">
@@ -283,7 +284,12 @@ function fetchText(url,referer){
   }
   return fetch(url).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});
 }
-async function fetchJSON(url,referer){return JSON.parse(await fetchText(url,referer));}
+async function fetchJSON(url,referer){
+  const t=await fetchText(url,referer);
+  const head=t.trimStart().slice(0,1);
+  if(head!=="{"&&head!=="[")throw new Error("源站返回了拦截页，不是数据");
+  return JSON.parse(t);
+}
 function pauseOthers(except){["#videoPlayer","#livePlayer","#audioPlayer"].forEach(s=>{const el=$(s);if(el!==except&&!el.paused)el.pause();});}
 let hlsInstances={};
 function playStream(videoEl,url){
@@ -345,6 +351,7 @@ function switchTab(name){
 }
 $$("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 function closeOverlay(id){
+  if(id==="reader"&&typeof stopTts==="function")stopTts();
   $("#"+id).classList.remove("on");
   if(id==="page"){$("#pageBody").innerHTML="";} /* 关掉 B站播放器等 */
 }
@@ -418,13 +425,20 @@ function showImage(i){
   if(!imgItems.length)return;
   imgIdx=(i+imgItems.length)%imgItems.length;
   const it=imgItems[imgIdx];
-  $("#imgViewerTitle").textContent=it.title;
+  $("#imgViewerTitle").textContent=it.title+"（"+(imgIdx+1)+"/"+imgItems.length+"）";
   $("#imgViewerImg").src=it.full;
   $("#imgFavBtn").textContent=isFav("image",it.full)?"★ 已收藏":"★ 收藏";
   $("#imgViewer").classList.add("on");
   addHistory("image",it.title,it.full);
 }
 $("#imgPrev").onclick=()=>showImage(imgIdx-1);
+let imgTouchX=null;
+$("#imgViewer").addEventListener("touchstart",e=>{imgTouchX=e.touches[0].clientX;},{passive:true});
+$("#imgViewer").addEventListener("touchend",e=>{
+  if(imgTouchX===null)return;
+  const dx=e.changedTouches[0].clientX-imgTouchX;imgTouchX=null;
+  if(Math.abs(dx)>50)showImage(imgIdx+(dx<0?1:-1));
+},{passive:true});
 $("#imgNext").onclick=()=>showImage(imgIdx+1);
 $("#imgFavBtn").onclick=()=>{const it=imgItems[imgIdx];toggleFav("image",it.title,it.full);showImage(imgIdx);};
 $("#imgSaveBtn").onclick=()=>{
@@ -708,7 +722,8 @@ $("#liveUrlBtn").onclick=async()=>{
 /* ===== 漫画：快看漫画（主源）+ MangaDex（备用源，自动切换） ===== */
 let mangaMode="榜单推荐",mangaQuery="",mangaChapters=[],mangaChapterIdx=-1,
     mangaTitle="",mangaId="",mangaCover="",mangaDescOrder=true,mangaSource="kuaikan";
-const MANGA_CATS=["榜单推荐","恋爱","热血","悬疑","都市","古风","校园","搞笑","MangaDex源"];
+const MANGA_CATS=["榜单推荐","恋爱","热血","悬疑","都市","古风","校园","搞笑"];
+const ADULT_MANGA_CATS=["中文热门","最新中文","巨乳","人妻","学生","女仆","纯爱"];
 function splitTop(s){
   const out=[];let depth=0,cur="",inq=false,esc=false;
   for(const ch of s){
@@ -777,7 +792,7 @@ function renderMangaGrid(items){
 async function loadManga(){
   $("#mangaListTitle").textContent=mangaMode==="搜索"?"搜索："+mangaQuery:mangaMode;
   $("#mangaGrid").innerHTML='<div class="loading">加载漫画中…</div>';
-  if(adultMode||mangaMode==="MangaDex源"){mangaSource="mangadex";return loadMangaDex();}
+  if(adultMode){mangaSource="nhentai";return loadNhentai();}
   mangaSource="kuaikan";
   try{
     let items;
@@ -796,28 +811,25 @@ async function loadManga(){
     }
     renderMangaGrid(items);
   }catch(e){
-    toast("快看源失败（"+(e.message||e)+"），自动切换 MangaDex 源");
-    mangaSource="mangadex";loadMangaDex();
+    $("#mangaGrid").innerHTML='<div class="hint">快看漫画源加载失败（'+esc(e.message||String(e))+'）。点右下角刷新重试，或换个分类。</div>';
   }
 }
-async function loadMangaDex(){
+async function loadNhentai(){
   try{
-    const p=new URLSearchParams({limit:"24"});
-    p.append("includes[]","cover_art");
-    if(adultMode){p.append("contentRating[]","erotica");p.append("contentRating[]","pornographic");}
-    else{p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");}
-    p.append("availableTranslatedLanguage[]","zh");
-    if(mangaMode==="搜索")p.set("title",mangaQuery);else p.set("order[followedCount]","desc");
-    const data=await fetchJSON("https://api.mangadex.org/manga?"+p.toString());
-    renderMangaGrid((data.data||[]).map(m=>{
-      const cover=(m.relationships||[]).find(r=>r.type==="cover_art");
-      const file=cover&&cover.attributes?cover.attributes.fileName:"";
-      const t=m.attributes.title,alt=(m.attributes.altTitles||[]).find(a=>a.zh||a["zh-hk"])||{};
-      return {id:"md:"+m.id,title:t.zh||alt.zh||alt["zh-hk"]||t.en||t["ja-ro"]||"未命名",
-        cover:file?`https://uploads.mangadex.org/covers/${m.id}/${file}.256.jpg`:"",sub:"MangaDex"};
-    }));
+    const Q={"中文热门":"language:chinese","最新中文":"language:chinese",
+      "巨乳":"language:chinese big breasts","人妻":"language:chinese milf",
+      "学生":"language:chinese schoolgirl uniform","女仆":"language:chinese maid",
+      "纯爱":"language:chinese vanilla"};
+    const q=mangaMode==="搜索"?("language:chinese "+mangaQuery):(Q[mangaMode]||"language:chinese");
+    const sort=mangaMode==="最新中文"?"&sort=date":"&sort=popular";
+    const d=await fetchJSON("https://nhentai.net/api/v2/search?query="
+      +encodeURIComponent(q)+"&page=1"+sort,"https://nhentai.net");
+    renderMangaGrid((d.result||[]).map(g=>({id:"nh:"+g.id,
+      title:g.english_title||g.japanese_title||"未命名",
+      cover:"https://t1.nhentai.net/"+g.thumbnail,
+      sub:(g.num_pages||"?")+" 页 · 中文"})));
   }catch(e){
-    $("#mangaGrid").innerHTML='<div class="hint">两个漫画源都加载失败（'+esc(e.message||String(e))+'）。点右下角刷新重试，或换个分类。</div>';
+    $("#mangaGrid").innerHTML='<div class="hint">成人漫画源加载失败（'+esc(e.message||String(e))+'）。境外源可能需要代理，点右下角刷新重试。</div>';
   }
 }
 function renderMangaShelf(){
@@ -831,6 +843,29 @@ function renderMangaShelf(){
   $$("#mangaShelf [data-shelf]").forEach(el=>el.onclick=()=>loadChapters(el.dataset.shelf,null,true));
 }
 async function loadChapters(id,title,resume){
+  if(String(id).startsWith("nh:")){
+    mangaId=id;mangaTitle=title;mangaSource="nhentai";
+    openPage(title,'<div class="loading">加载中…</div>');
+    try{
+      const d=await fetchJSON("https://nhentai.net/api/v2/galleries/"+id.slice(3),
+        "https://nhentai.net");
+      mangaCover="https://t1.nhentai.net/"+(d.thumbnail.path||d.thumbnail);
+      mangaChapters=[{id:id.slice(3),label:"全本 "+d.num_pages+" 页",free:true,
+        pages:(d.pages||[]).map(pg=>"https://i1.nhentai.net/"+pg.path)}];
+      const prog=store.get("mangaProgress",{})[id];
+      $("#pageBody").innerHTML=`
+        <div class="detailHead"><img src="${esc(mangaCover)}" alt="" referrerpolicy="no-referrer">
+          <div><div class="t">${esc(title)}</div>
+          <div class="s">共 ${d.num_pages} 页 · 中文<br><span class="badge">成人漫画</span></div>
+          <div style="margin-top:12px"><button class="primary" id="mangaStart">
+            ${prog?"继续阅读":"开始阅读"}</button></div></div></div>`;
+      $("#mangaStart").onclick=()=>readChapter(0);
+      if(resume)readChapter(0);
+    }catch(e){
+      $("#pageBody").innerHTML='<div class="hint" style="padding:20px">加载失败（'+esc(e.message||String(e))+'），境外源可能需要代理。</div>';
+    }
+    return;
+  }
   if(String(id).startsWith("md:"))return loadChaptersMD(String(id).slice(3),title,resume);
   mangaSource="kuaikan";mangaId=String(id);
   openPage(title||"漫画详情",'<div class="loading">加载详情中…</div>');
@@ -903,7 +938,7 @@ function showMangaDetail(desc,status,resume){
     <div class="detailHead"><img src="${esc(mangaCover)}" alt="" referrerpolicy="no-referrer">
       <div><div class="t">${esc(mangaTitle)}</div>
       <div class="s">${esc(status)} · 共 ${mangaChapters.length} 话<br>
-      <span class="badge">${mangaSource==="kuaikan"?"快看漫画":"MangaDex"}</span></div>
+      <span class="badge">${mangaSource==="kuaikan"?"快看漫画":"成人漫画"}</span></div>
       <div style="margin-top:12px"><button class="primary" id="mangaStart">
         ${prog?"继续读 "+esc(prog.chapterLabel||""):"开始阅读"}</button></div>
       </div></div>
@@ -934,18 +969,13 @@ async function readChapter(i){
   $("#chNext").onclick=()=>readChapter(mangaChapterIdx+1);
   try{
     let pages=[];
-    if(mangaSource==="kuaikan"){
+    if(mangaSource==="nhentai"){pages=ch.pages||[];}
+    else if(mangaSource==="kuaikan"){
       const html=await fetchText("https://www.kuaikanmanhua.com/web/comic/"+ch.id,"https://www.kuaikanmanhua.com");
       const {body,vals}=parseNuxt(html);
       const seg=body.slice(body.indexOf("images:["));
       const arr=seg.slice(seg.indexOf("[")+1,seg.indexOf("]"));
       pages=splitTop(arr).map(x=>String(nuxtResolve(x,vals))).filter(x=>x.startsWith("http"));
-    }else{
-      const data=await fetchJSON("https://api.mangadex.org/at-home/server/"+ch.id);
-      const useSaver=data.chapter.dataSaver&&data.chapter.dataSaver.length;
-      const files=useSaver?data.chapter.dataSaver:data.chapter.data;
-      const kind=useSaver?"data-saver":"data";
-      pages=files.map(f=>`${data.baseUrl}/${kind}/${data.chapter.hash}/${f}`);
     }
     if(!pages.length)throw new Error("no pages");
     $("#readerBody").innerHTML='<div class="pages">'+pages.map(u=>
@@ -960,7 +990,9 @@ async function readChapter(i){
   }
 }
 function renderMangaCats(){
-  chips($("#mangaCats"),MANGA_CATS,mangaMode,v=>{mangaMode=v;renderMangaCats();loadManga();});
+  const cats=adultMode?ADULT_MANGA_CATS:MANGA_CATS;
+  if(!cats.includes(mangaMode)&&mangaMode!=="搜索")mangaMode=cats[0];
+  chips($("#mangaCats"),cats,mangaMode,v=>{mangaMode=v;renderMangaCats();loadManga();});
 }
 function initManga(){renderMangaCats();renderMangaShelf();loadManga();}
 $("#mangaMore").style.display="none";
@@ -1171,9 +1203,46 @@ function cleanWiki(t){
     .replace(/'''?/g,"").replace(/^=+\s*(.*?)\s*=+$/gm,"$1")
     .replace(/\n{3,}/g,"\n\n").trim();
 }
+let novelTrad=false,novelRawText="",ttsOn=false;
 function novelReaderTools(){
   return `<button id="fontMinus">A-</button><button id="fontPlus">A+</button>
-          <button id="novelThemeBtn">背景</button>`;
+          <button id="novelThemeBtn">背景</button>
+          <button id="novelTradBtn">${novelTrad?"简体":"繁體"}</button>
+          <button id="novelTtsBtn">${ttsOn?"⏹ 停":"🔊 听书"}</button>`;
+}
+async function convertNovelText(){
+  const el=$("#novelText");if(!el||!novelRawText)return;
+  if(!novelTrad){el.textContent=novelRawText;return;}
+  try{
+    if(!window.OpenCC){
+      await new Promise((res,rej)=>{
+        const sc=document.createElement("script");
+        sc.src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js";
+        sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);
+      });
+    }
+    const conv=OpenCC.Converter({from:"cn",to:"tw"});
+    el.textContent=conv(novelRawText);
+  }catch(e){toast("繁体转换组件加载失败，检查网络");novelTrad=false;}
+}
+function stopTts(){
+  ttsOn=false;
+  if(window.AndroidBridge&&AndroidBridge.stopSpeak)AndroidBridge.stopSpeak();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  const b=$("#novelTtsBtn");if(b)b.textContent="🔊 听书";
+}
+function toggleTts(){
+  if(ttsOn)return stopTts();
+  const text=(novelRawText||"").replace(/\s+/g," ").slice(0,20000);
+  if(!text)return toast("这一章没文字");
+  ttsOn=true;
+  const b=$("#novelTtsBtn");if(b)b.textContent="⏹ 停";
+  if(window.AndroidBridge&&AndroidBridge.speak){
+    AndroidBridge.speak(text);
+  }else if(window.speechSynthesis){
+    const u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=1;
+    u.onend=stopTts;speechSynthesis.speak(u);
+  }else{toast("这台设备不支持听书");stopTts();}
 }
 function bindNovelTools(){
   const apply=()=>{const el=$("#novelText");if(el)el.style.fontSize=novelFont+"px";};
@@ -1185,13 +1254,19 @@ function bindNovelTools(){
     store.set("novelTheme",novelTheme);
     $("#reader").className="overlay on "+novelTheme;
   };
+  const tr=$("#novelTradBtn");
+  if(tr)tr.onclick=()=>{novelTrad=!novelTrad;tr.textContent=novelTrad?"简体":"繁體";convertNovelText();};
+  const tt=$("#novelTtsBtn");
+  if(tt)tt.onclick=toggleTts;
 }
 function showNovelText(title,text,navHtml){
+  stopTts();novelRawText=text;
   openReader(title,
     `<div class="text" id="novelText" style="font-size:${novelFont}px">${esc(text)}</div>${navHtml||""}`,
     novelReaderTools());
   $("#reader").className="overlay on "+novelTheme;
   bindNovelTools();
+  if(novelTrad)convertNovelText();
 }
 async function readNovelChapter(i){
   if(i<0||i>=novelChapters.length)return toast("没有这一章了");
@@ -1596,6 +1671,7 @@ $("#musicPrevBtn").onclick=()=>{
   if(!musicQueue.length)return;
   playMusicAt((musicIdx-1+musicQueue.length)%musicQueue.length);
 };
+$("#sleepBtn").onclick=cycleSleepTimer;
 $("#musicModeBtn").onclick=()=>{
   musicMode=musicMode==="顺序"?"随机":musicMode==="随机"?"单曲":"顺序";
   store.set("musicMode",musicMode);$("#musicModeBtn").textContent=musicMode;toast("播放模式："+musicMode);
@@ -1636,7 +1712,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.9";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.10";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1710,7 +1786,7 @@ function setAdultMode(on){
 }
 let versionTaps=0,versionTapTimer=null;
 function openSettings(){
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.9";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.10";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
