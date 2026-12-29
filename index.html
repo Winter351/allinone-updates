@@ -346,6 +346,8 @@ $("#historyBtn").onclick=()=>openFavOrHistory("history");
 /* 标签页与覆盖层 */
 const inited={};
 function switchTab(name){
+  const aa=$("#adultAudioPlayer");if(aa&&!aa.paused)aa.pause();
+  if(typeof stopTts==="function")stopTts();
   $$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
   $$("main section").forEach(s=>s.classList.toggle("on",s.id==="sec-"+name));
   window.scrollTo(0,0);
@@ -1893,7 +1895,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.19";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.20";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2065,7 +2067,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.19";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.20";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
