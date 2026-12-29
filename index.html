@@ -1606,11 +1606,16 @@ let adultNovelPage=1;
 async function loadAdultNovels(more){
   if(!more){adultNovelPage=1;$("#novelBooks").innerHTML='<div class="loading">加载小说中…</div>';}
   try{
-    const t=await fetchTimeout("https://xxxnovel.com/feed/?paged="+adultNovelPage,"https://xxxnovel.com/",15000);
-    const doc=new DOMParser().parseFromString(t,"text/xml");
-    const posts=[...doc.querySelectorAll("item")].map(it=>({
-      title:it.querySelector("title").textContent,
-      link:it.querySelector("link").textContent}));
+    const t=await fetchTimeout("https://xx-book.com/"+(adultNovelPage>1?"?paged="+adultNovelPage:""),"https://xx-book.com/",60000);
+    const doc=new DOMParser().parseFromString(t,"text/html");
+    const seen=new Set();const posts=[];
+    doc.querySelectorAll("a[href]").forEach(a=>{
+      const title=a.textContent.trim();let href=a.getAttribute("href");
+      if(title.length<6||seen.has(href))return;
+      if(href.startsWith("/"))href="https://xx-book.com"+href;
+      if(!href.startsWith("https://xx-book.com"))return;
+      seen.add(href);posts.push({title,link:href});
+    });
     window._adultPosts=(more?window._adultPosts||[]:[]).concat(posts);
     const all=window._adultPosts;
     $("#novelBooks").innerHTML=all.map((p,i)=>
@@ -1621,11 +1626,11 @@ async function loadAdultNovels(more){
       const p=all[+el.dataset.adultnovel];
       openPage(p.title,'<div class="loading">加载正文中…</div>');
       try{
-        const html=await fetchTimeout(p.link,"https://xxxnovel.com/",15000);
+        const html=await fetchTimeout(p.link,"https://xx-book.com/",60000);
         const d=new DOMParser().parseFromString(html,"text/html");
         const body=d.querySelector(".entry-content,.post-content,article,.content")||d.body;
         body.querySelectorAll("script,iframe,ins,style,nav,header,footer").forEach(n=>n.remove());
-        const txt=body.textContent.split("\n").map(s=>s.trim())
+        const txt=body.textContent.replace(/https?:\/\/\S+/g,"").replace(/www\.\S+/g,"").split("\n").map(s=>s.trim())
           .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
         window._adultNovelTxt=txt;window._adultNovelTitle=p.title;
         $("#pageBody").innerHTML='<div style="display:flex;gap:8px;padding:4px">'
