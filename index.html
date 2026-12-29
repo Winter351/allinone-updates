@@ -1510,7 +1510,37 @@ function renderNovelDiscovery(){
     toggleShelf([...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===el.dataset.addshelf));
   });
 }
+async function loadAdultNovels(){
+  $("#novelBooks").innerHTML='<div class="loading">加载小说中…</div>';
+  try{
+    const t=await fetchTimeout("https://xxxnovel.com/feed/","https://xxxnovel.com/",15000);
+    const doc=new DOMParser().parseFromString(t,"text/xml");
+    const posts=[...doc.querySelectorAll("item")].map(it=>({
+      title:it.querySelector("title").textContent,
+      link:it.querySelector("link").textContent}));
+    window._adultPosts=posts;
+    $("#novelBooks").innerHTML=posts.map((p,i)=>
+      `<div class="book" data-adultnovel="${i}"><div class="t">📖 ${esc(p.title)}</div></div>`).join("");
+    $$("#novelBooks [data-adultnovel]").forEach(el=>el.onclick=async()=>{
+      const p=posts[+el.dataset.adultnovel];
+      openPage(p.title,'<div class="loading">加载正文中…</div>');
+      try{
+        const html=await fetchTimeout(p.link,"https://xxxnovel.com/",15000);
+        const d=new DOMParser().parseFromString(html,"text/html");
+        const body=d.querySelector(".entry-content,.post-content,article,.content")||d.body;
+        body.querySelectorAll("script,iframe,ins,style,nav,header,footer").forEach(n=>n.remove());
+        const txt=body.textContent.split("\n").map(s=>s.trim())
+          .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
+        $("#pageBody").innerHTML='<div style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
+          +esc(txt)+'</div>';
+      }catch(e){$("#pageBody").innerHTML='<div class="hint">正文加载失败，返回重试。</div>';}
+    });
+  }catch(e){
+    $("#novelBooks").innerHTML='<div class="hint">小说源加载失败，点刷新重试。</div>';
+  }
+}
 function initNovel(){
+  if(adultMode){loadAdultNovels();return;}
   const hot=["聊斋志异","红楼梦","西游记","三国演义","水浒传","金瓶梅","封神演义","儒林外史","镜花缘","老残游记"];
   chips($("#novelHotChips"),hot,"",v=>{$("#novelSearch").value=v;searchNovel(v);});
   try{renderNovelDiscovery();}catch(e){
