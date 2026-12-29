@@ -720,18 +720,44 @@ function initLive(){
     if(el.id!=="adultLive")el.style.display=adultMode?"none":"";
   });
   adultBox.style.display=adultMode?"":"none";
-  if(adultMode)loadAdultLive("f");else renderLive();
+  if(adultMode)loadAdultLive("tv");else renderLive();
 }
-let adultLiveGender="f";
+
+const ADULT_TV=[
+  ["Brazzers","http://88.212.7.11/live/test_brazzers_hd_hevc/playlist.m3u8"],
+  ["Dorcel","http://88.212.7.11/live/test_dorcel_hd_hevc/playlist.m3u8"],
+  ["Erox","http://88.212.7.11/live/test_erox_hd_hevc/playlist.m3u8"],
+  ["EroXXX","http://88.212.7.11/live/test_eroxxx_hd_hevc/playlist.m3u8"],
+  ["Extasy","http://88.212.7.11/live/test_extasy_hd_hevc/playlist.m3u8"],
+  ["Desire","http://88.212.7.11/live/test_desire_hd_hevc/playlist.m3u8"],
+  ["Leo","http://88.212.7.11/live/test_leo_hd_hevc/playlist.m3u8"],
+  ["RealityKings","http://88.212.7.11/live/test_realitykings_sd_hevc/playlist.m3u8"]];
+function loadAdultTv(){
+  $("#adultLiveGrid").innerHTML=ADULT_TV.map(([name],i)=>
+    `<div class="card" data-tv="${i}"><div class="t" style="padding:26px 10px;font-size:18px;text-align:center">📺 ${esc(name)}</div>
+     <div class="s" style="text-align:center">成人电视频道 · 点开播放</div></div>`).join("");
+  $$("#adultLiveGrid [data-tv]").forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.tv;
+    if(window.AndroidBridge&&AndroidBridge.playNativeList)
+      AndroidBridge.playNativeList(JSON.stringify(ADULT_TV.map(x=>x[1])),
+        JSON.stringify(ADULT_TV.map(x=>x[0])),i);
+    else if(window.AndroidBridge&&AndroidBridge.playNative)
+      AndroidBridge.playNative(ADULT_TV[i][1],ADULT_TV[i][0]);
+    else toast("成人电视要装新版 App");
+    addHistory("live",ADULT_TV[i][0],ADULT_TV[i][1]);
+  });
+}
+let adultLiveGender="tv";
 async function loadAdultLive(gender){
   adultLiveGender=gender||adultLiveGender;
   const box=$("#adultLive");
   box.innerHTML=`<div class="chips" id="adultLiveCats"></div>
     <div class="now">成人直播 · 点房间进入观看</div>
     <div id="adultLiveGrid" class="grid2"><div class="loading">加载直播间中…</div></div>`;
-  chips($("#adultLiveCats"),["女生","男生","情侣"],
-    {"f":"女生","m":"男生","c":"情侣"}[adultLiveGender],
-    v=>loadAdultLive({"女生":"f","男生":"m","情侣":"c"}[v]));
+  chips($("#adultLiveCats"),["成人电视","女生","男生","情侣"],
+    {"tv":"成人电视","f":"女生","m":"男生","c":"情侣"}[adultLiveGender],
+    v=>loadAdultLive({"成人电视":"tv","女生":"f","男生":"m","情侣":"c"}[v]));
+  if(adultLiveGender==="tv")return loadAdultTv();
   try{
     const d=await fetchJSON(
       `https://chaturbate.com/api/ts/roomlist/room-list/?gender=${adultLiveGender}&limit=60`,
