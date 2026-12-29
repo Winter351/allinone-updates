@@ -688,6 +688,13 @@ function renderLive(){
     const row=document.createElement("div");row.className="row";row.dataset.url=c.url;
     row.innerHTML=`<img loading="lazy" src="${esc(c.logo||"")}" alt="" style="width:56px;height:42px" onerror="this.style.visibility='hidden'">
       <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}</div></div>`;
+    const rec=document.createElement("button");rec.className="star";rec.textContent="⏺";
+    rec.title="录屏";
+    rec.onclick=e=>{e.stopPropagation();
+      if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+        AndroidBridge.playNativeRecord(c.url,c.title);
+      else toast("录屏要装新版 App");};
+    row.appendChild(rec);
     row.appendChild(starBtn("live",c.title,c.url));
     row.onclick=()=>playLive(c.title,c.url);
     box.appendChild(row);
@@ -735,7 +742,15 @@ const ADULT_TV=[
 function loadAdultTv(){
   $("#adultLiveGrid").innerHTML=ADULT_TV.map(([name],i)=>
     `<div class="card" data-tv="${i}"><div class="t" style="padding:26px 10px;font-size:18px;text-align:center">📺 ${esc(name)}</div>
-     <div class="s" style="text-align:center">成人电视频道 · 点开播放</div></div>`).join("");
+     <div class="s" style="text-align:center">成人电视频道 · 点开播放</div>
+     <button data-tvrec="${i}" style="display:block;margin:8px auto">⏺ 录屏</button></div>`).join("");
+  $$("#adultLiveGrid [data-tvrec]").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const i=+b.dataset.tvrec;
+    if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+      AndroidBridge.playNativeRecord(ADULT_TV[i][1],ADULT_TV[i][0]);
+    else toast("录屏要装新版 App");
+  });
   $$("#adultLiveGrid [data-tv]").forEach(el=>el.onclick=()=>{
     const i=+el.dataset.tv;
     if(window.AndroidBridge&&AndroidBridge.playNativeList)
@@ -1804,7 +1819,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.14";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.15";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -1891,7 +1906,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(bindAutoRecordToggle,50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.14";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.15";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
