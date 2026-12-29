@@ -553,6 +553,9 @@ async function openBili(bvid,title,pageNo){
   }
 }
 function playVideoUrl(title,url){
+  if(/^https?:/.test(url)&&window.AndroidBridge&&AndroidBridge.playNative){
+    AndroidBridge.playNative(url,title);addHistory("video",title,url);return;
+  }
   $("#videoPlayer").style.display="block";
   $("#videoNow").textContent="▶ "+title;
   playStream($("#videoPlayer"),url);
@@ -605,11 +608,22 @@ async function loadAdultVideos(cat,more){
     if(more)grid.innerHTML+=html;
     else grid.innerHTML=html||'<div class="hint">没找到，换个关键词。</div>';
     $("#adultVideoMore").style.display=videos.length?"":"none";
-    $$("#adultVideoGrid [data-embed]").forEach(el=>el.onclick=()=>{
-      openPage(el.dataset.vtitle,
+    const cards=$$("#adultVideoGrid [data-embed]");
+    cards.forEach(el=>el.onclick=()=>{
+      const urls=cards.map(c=>{
+        const m=c.dataset.embed.match(/embed\/([^/]+)/);
+        return m?"https://gvideo.eporner.com/"+m[1]+"/"+m[1]+".mp4":"";
+      });
+      const titles=cards.map(c=>c.dataset.vtitle);
+      const i=cards.indexOf(el);
+      if(window.AndroidBridge&&AndroidBridge.playNativeList)
+        AndroidBridge.playNativeList(JSON.stringify(urls),JSON.stringify(titles),i);
+      else if(window.AndroidBridge&&AndroidBridge.playNative)
+        AndroidBridge.playNative(urls[i],titles[i]);
+      else openPage(el.dataset.vtitle,
         `<iframe src="${esc(el.dataset.embed)}" style="width:100%;height:100%;border:0"
           allow="autoplay; fullscreen" allowfullscreen></iframe>`);
-      $("#pageBody").style.overflow="hidden";
+      addHistory("video",titles[i],urls[i]);
     });
   }catch(e){
     $("#adultVideoGrid").innerHTML='<div class="hint">成人视频源加载失败（'+esc(e.message||String(e))
@@ -651,7 +665,12 @@ try{liveChannels=store.get("myChannels",[]).concat(liveChannels);}catch(e){}
 let liveGroup="全部";
 function playLive(title,url){
   $("#liveNow").textContent="📺 "+title;
-  if(window.AndroidBridge&&AndroidBridge.playNative){AndroidBridge.playNative(url,title);}
+  if(window.AndroidBridge&&AndroidBridge.playNativeList){
+    const idx=Math.max(0,liveChannels.findIndex(c=>c.url===url));
+    AndroidBridge.playNativeList(JSON.stringify(liveChannels.map(c=>c.url)),
+      JSON.stringify(liveChannels.map(c=>c.title)),idx);
+  }
+  else if(window.AndroidBridge&&AndroidBridge.playNative){AndroidBridge.playNative(url,title);}
   else playStream($("#livePlayer"),url);
   addHistory("live",title,url);
   $$("#liveList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
