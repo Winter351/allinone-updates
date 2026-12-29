@@ -307,6 +307,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
   <button data-tab="manga"><span class="ic">📚</span>漫画</button>
   <button data-tab="novel"><span class="ic">📖</span>小说</button>
   <button data-tab="music"><span class="ic">🎵</span>音乐</button>
+  <button id="favTabBtn"><span class="ic">★</span>收藏</button>
 </nav>
 
 <div class="overlay" id="imgViewer">
@@ -414,7 +415,7 @@ function addHistory(type,title,url){
 function openFavOrHistory(kind){
   const tab=window.__currentTab||"image";
   const all=kind==="fav"?getFavs():store.get("history",[]);
-  const items=kind==="fav"?all.filter(f=>f.type===tab):all;
+  const items=all;
   const names={video:"视频",live:"直播",music:"音乐",image:"图片",manga:"漫画",novel:"小说"};
   openPage(kind==="fav"?({image:"图片收藏",video:"视频收藏",live:"直播收藏",manga:"漫画收藏",music:"音乐收藏",novel:"小说收藏"}[tab]||"我的收藏"):"观看历史",
     '<div id="favTopBar"><button id="favHistoryBtn">◷ 历史</button><button id="favSettingsBtn">⚙ 设置</button></div>'+
@@ -453,7 +454,8 @@ function switchTab(name){
   if(!inited[name]){inited[name]=true;
     ({image:initImage,video:initVideo,live:initLive,manga:initManga,novel:initNovel,music:initMusic}[name]||(()=>{}))();}
 }
-$$("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$$("nav button[data-tab]").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$("#favTabBtn").onclick=()=>openFavOrHistory("fav");
 function closeOverlay(id){
   if(id==="reader"&&typeof stopTts==="function")stopTts();
   $("#"+id).classList.remove("on");
