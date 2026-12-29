@@ -182,7 +182,6 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 <body>
 <div id="floatBtns">
   <button id="refreshBtn" title="刷新">↻</button>
-  <button id="favBtn" title="收藏">★</button>
 </div>
 <main>
 <section id="sec-image">
@@ -435,7 +434,7 @@ function openFavOrHistory(kind){
     else{switchTab("video");if(f.url.startsWith("BV"))openBili(f.url,f.title);else playVideoUrl(f.title,f.url);}
   });
 }
-$("#favBtn").onclick=()=>openFavOrHistory("fav");
+
 
 /* 标签页与覆盖层 */
 const inited={};
