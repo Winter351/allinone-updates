@@ -184,6 +184,7 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 </section>
 
 <section id="sec-music">
+  <div id="adultMusic" style="display:none"></div>
   <div class="musicPlayer" id="musicPlayerCard">
     <div class="top">
       <img class="disc" id="musicCover" alt="">
@@ -1489,10 +1490,49 @@ function nextMusic(auto){
   }else n=(musicIdx+1)%musicQueue.length;
   playMusicAt(n);
 }
+
+let adultMusicCat="ASMR";
+const ADULT_MUSIC_CATS={"ASMR":"ASMR 耳边","御姐音":"御姐音","助眠":"ASMR 助眠","耳边轻语":"耳边轻语","姐姐音":"姐姐音 ASMR"};
+async function loadAdultMusic(cat){
+  adultMusicCat=cat||adultMusicCat;
+  const box=$("#adultMusic");
+  box.innerHTML=`<div class="chips" id="adultMusicCats"></div>
+    <div class="now">成人音频 · 点开播放（B站源）</div>
+    <div id="adultMusicList" class="list"><div class="loading">加载中…</div></div>`;
+  chips($("#adultMusicCats"),Object.keys(ADULT_MUSIC_CATS),adultMusicCat,
+    v=>loadAdultMusic(v));
+  try{
+    const q=ADULT_MUSIC_CATS[adultMusicCat];
+    const d=await fetchJSON("https://api.bilibili.com/x/web-interface/search/all/v2?keyword="
+      +encodeURIComponent(q)+"&page=1","https://www.bilibili.com");
+    const sec=(d.data.result||[]).find(r=>r.result_type==="video");
+    const items=((sec&&sec.data)||[]).filter(v=>v.bvid)
+      .sort((a,b)=>(b.play||0)-(a.play||0));
+    $("#adultMusicList").innerHTML=items.length?items.map(v=>
+      `<div class="row" data-bvid="${esc(v.bvid)}" data-btitle="${esc(v.title.replace(/<[^>]+>/g,""))}">
+        <img loading="lazy" src="${esc(v.pic.startsWith("http")?v.pic:"https:"+v.pic)}" alt="" referrerpolicy="no-referrer">
+        <div class="grow"><div class="t">${esc(v.title.replace(/<[^>]+>/g,""))}</div>
+        <div class="s">${esc(v.author)} · ${esc(v.duration)} · ${fmtNum(v.play)}播放</div></div>
+        <button>▶</button></div>`).join("")
+      :'<div class="hint">没找到，换个分类。</div>';
+    $$("#adultMusicList [data-bvid]").forEach(el=>el.onclick=()=>{
+      openPage(el.dataset.btitle,
+        `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(el.dataset.bvid)}&page=1&high_quality=1&danmaku=0&autoplay=1"
+          style="width:100%;height:100%;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe>`);
+      $("#pageBody").style.overflow="hidden";
+    });
+  }catch(e){
+    $("#adultMusicList").innerHTML='<div class="hint">成人音频源加载失败（'+esc(e.message||String(e))+'），点右下角刷新重试。</div>';
+  }
+}
 function initMusic(){
-  renderMusicCats();
-  if(adultMode){musicCat="ASMR";renderMusicCats();searchMusic(ADULT_MUSIC_TABS["ASMR"]);}
-  else loadChart("热歌榜");
+  const box=$("#adultMusic");
+  [...$("#sec-music").children].forEach(el=>{
+    if(el.id!=="adultMusic")el.style.display=adultMode?"none":"";
+  });
+  box.style.display=adultMode?"":"none";
+  if(adultMode){loadAdultMusic("ASMR");return;}
+  renderMusicCats();loadChart("热歌榜");
   $("#musicModeBtn").textContent=musicMode;
   const a=$("#audioPlayer");
   a.addEventListener("timeupdate",()=>{
@@ -1598,7 +1638,8 @@ $("#refreshBtn").onclick=()=>{
   else if(tab==="manga")loadManga();
   else if(tab==="novel"){renderNovelShelf();renderNovelDiscovery();}
   else if(tab==="music"){
-    if(musicCat==="歌单广场")loadPlaylistSquare();
+    if(adultMode)loadAdultMusic();
+    else if(musicCat==="歌单广场")loadPlaylistSquare();
     else if(musicCat==="我的歌单")loadMyPlaylist();
     else loadChart(musicCat);
   }
@@ -1715,7 +1756,7 @@ function openSettings(){
       ["成人直播 Chaturbate","https://chaturbate.com/api/ts/roomlist/room-list/?gender=f&limit=1","https://chaturbate.com"],
       ["成人漫画 MangaDex","https://api.mangadex.org/manga?limit=1&contentRating[]=erotica",""],
       ["小说 jsDelivr","https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/version.json",""],
-      ["成人音频 网易云ASMR","https://music.163.com/api/cloudsearch/pc?s=ASMR&type=1&limit=1","https://music.163.com"]
+      ["成人音频 B站ASMR","https://api.bilibili.com/x/web-interface/search/all/v2?keyword=ASMR&page=1","https://www.bilibili.com"]
     ]:[
       ["图片 Wallhaven","https://wallhaven.cc/api/v1/search?purity=100&page=1",""],
       ["视频 B站","https://api.bilibili.com/x/web-interface/popular?ps=1&pn=1","https://www.bilibili.com"],
