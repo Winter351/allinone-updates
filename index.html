@@ -566,6 +566,7 @@ async function loadImages(reset){
   }
   $("#imgLoading").style.display="block";$("#imgLoading").textContent="加载壁纸中…";
   const sort=imgCat==="最新"?"date_added":"toplist";
+  $("#imgGrid").className="waterfall"+(imgDevice==="电脑"?" pc":"");
   const ratio=imgDevice==="电脑"?"landscape":"portrait";
   const atleast=imgDevice==="电脑"?"1920x1080":"1080x1920";
   let url=`https://wallhaven.cc/api/v1/search?purity=${adultMode?110:100}&categories=${imgCatsCode}&sorting=${sort}&topRange=1M&ratios=${ratio}&atleast=${atleast}&page=${imgPage}`;
