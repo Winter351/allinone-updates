@@ -973,7 +973,7 @@ const ADULT_TV=[
   ["明星频道","https://cdn.adultiptv.net/pornstar.m3u8"],
   ["精选合集频道","https://cdn.adultiptv.net/compilation.m3u8"],
   ["粗暴频道","https://cdn.adultiptv.net/rough.m3u8"],
-  ["重口频道","https://cdn.adultiptv.net/hardcore.m3u8"],
+  ["重口频道","https://cdn.adultiptv.net/hardcore.m3u8"]];
 function loadAdultTv(){
   $("#adultLiveGrid").className="grid2";
   const hues=[340,280,20,200,150,45,310,260];
@@ -2166,7 +2166,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.35";
+  const cur=window.AndroidBridge?AndroidBridge.version():"0.01";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2344,7 +2344,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.35";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"0.01";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
