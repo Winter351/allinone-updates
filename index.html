@@ -876,12 +876,12 @@ function renderLive(){
     const row=document.createElement("div");row.className="row";row.dataset.url=c.url;
     row.innerHTML=`<img loading="lazy" src="${esc(c.logo||"")}" alt="" style="width:56px;height:42px" onerror="this.style.visibility='hidden'">
       <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}${c._ms&&c._ms<99999?" · "+c._ms+"ms":c._ms?" · 不通":""}</div></div>`;
-    const rec=document.createElement("button");rec.className="star";rec.textContent="⬇";
-    rec.title="下载";
+    const rec=document.createElement("button");rec.className="star";rec.textContent="⏺";
+    rec.title="录屏";
     rec.onclick=e=>{e.stopPropagation();
-      if(window.AndroidBridge&&AndroidBridge.downloadFile)
-        AndroidBridge.downloadFile(c.url,c.title+".m3u8");
-      else toast("下载要装新版 App");};
+      if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+        AndroidBridge.playNativeRecord(c.url,c.title);
+      else toast("录屏要装新版 App");};
     row.appendChild(rec);
     row.appendChild(starBtn("live",c.title,c.url));
     row.onclick=()=>playLive(c.title,c.url);
@@ -931,7 +931,7 @@ function loadAdultTv(){
   $("#adultLiveGrid").className="tvGrid";
   $("#adultLiveGrid").innerHTML=ADULT_TV.map(([name],i)=>
     `<div class="tvCard" data-tv="${i}">
-       <button class="rec" data-tvrec="${i}">⬇</button>
+       <button class="rec" data-tvrec="${i}">⏺</button>
        <div style="font-size:34px">📺</div>
        <div class="name">${esc(name)}</div>
        <div class="sub">成人电视 · 高清直播</div>
@@ -939,9 +939,9 @@ function loadAdultTv(){
   $$("#adultLiveGrid [data-tvrec]").forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     const i=+b.dataset.tvrec;
-    if(window.AndroidBridge&&AndroidBridge.downloadFile)
-      AndroidBridge.downloadFile(ADULT_TV[i][1],ADULT_TV[i][0]+".m3u8");
-    else toast("下载要装新版 App");
+    if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+      AndroidBridge.playNativeRecord(ADULT_TV[i][1],ADULT_TV[i][0]);
+    else toast("录屏要装新版 App");
   });
   $$("#adultLiveGrid [data-tv]").forEach(el=>el.onclick=()=>{
     const i=+el.dataset.tv;
