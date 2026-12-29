@@ -2042,7 +2042,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.30";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.31";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2216,7 +2216,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.30";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.31";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -2396,9 +2396,9 @@ function openEmbedHalf(items,idx){
   }
   $("#halfVideo").style.display="none";
   frame.style.display="";frame.src=it.embed;
-  $("#halfRecs").innerHTML='<div class="grid2">'+items.map((y,i)=>
+  $("#halfRecs").innerHTML='<div class="grid2">'+items.map((y,i)=>i===idx?"":(
     `<div class="card" data-half="${i}"><img class="thumb16" loading="lazy" src="${esc(y.thumb)}" alt="" referrerpolicy="no-referrer">
-     <div class="t">${esc(y.title||"")}</div><div class="s">${i===idx?"正在播放":"点开播放"}</div></div>`).join("")+"</div>";
+     <div class="t">${esc(y.title||"")}</div><div class="s">点开播放</div></div>`)).join("")+"</div>";
   $$("#halfRecs [data-half]").forEach(el=>el.onclick=()=>openEmbedHalf(halfItems,+el.dataset.half));
   addHistory("video",it.title||"",it.embed);
 }
@@ -2409,7 +2409,7 @@ function shuffledItems(items,idx){
     const j=Math.floor(Math.random()*(i+1));
     [rest[i],rest[j]]=[rest[j],rest[i]];
   }
-  return {items:[cur,...rest],idx:0};
+  return {items:[cur,...rest],idx:0,recs:rest};
 }
 function openHalfPlayer(items,idx){
   const sh=shuffledItems(items,idx);items=sh.items;idx=sh.idx;
