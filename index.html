@@ -684,7 +684,10 @@ async function loadSets(reset){
     $$("#imgGrid [data-set]").forEach(el=>el.onclick=()=>{
       const s=setList[+el.dataset.set];
       imgItems=s.imgs.map(u=>({title:s.title,thumb:u,full:u}));
-      showImage(0);
+      openPage(s.title+"（"+s.imgs.length+" 张）",
+        '<div class="grid2">'+s.imgs.map((u,i)=>
+          `<div class="card" data-setimg="${i}"><img class="thumb34" loading="lazy" src="${esc(u)}" referrerpolicy="no-referrer"></div>`).join("")+'</div>');
+      $$("#pageBody [data-setimg]").forEach(c=>c.onclick=()=>showImage(+c.dataset.setimg));
     });
     $("#imgMore").style.display="";
   }catch(e){
@@ -1561,7 +1564,7 @@ async function loadAdultNovels(more){
           .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
         window._adultNovelTxt=txt;window._adultNovelTitle=p.title;
         $("#pageBody").innerHTML='<div style="display:flex;gap:8px;padding:4px">'
-          +'<button id="anSimp">转简体</button><button id="anTts">🔊 听书</button>'
+          +'<button id="anSimp">转简体</button><button id="anTts">🔊 听书</button><button id="anTtsStop">⏹ 停止</button><button id="anRate">语速 1x</button>'
           +'<button id="anDl">⬇ 下载</button></div>'
           +'<div id="anBody" style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
           +esc(txt)+'</div>';
@@ -1571,6 +1574,13 @@ async function loadAdultNovels(more){
         $("#anTts").onclick=()=>{
           if(window.AndroidBridge&&AndroidBridge.speak)AndroidBridge.speak(window._adultNovelTxt.slice(0,3000));
           else toast("听书要装新版 App");};
+        $("#anTtsStop").onclick=()=>{
+          if(window.AndroidBridge&&AndroidBridge.stopSpeak)AndroidBridge.stopSpeak();};
+        let anRateVal=1;
+        $("#anRate").onclick=()=>{
+          anRateVal=anRateVal>=2?0.75:anRateVal+0.25;
+          $("#anRate").textContent="语速 "+anRateVal+"x";
+          if(window.AndroidBridge&&AndroidBridge.setSpeechRate)AndroidBridge.setSpeechRate(anRateVal);};
         $("#anDl").onclick=()=>{
           const blob=new Blob([window._adultNovelTxt],{type:"text/plain"});
           const a=document.createElement("a");a.href=URL.createObjectURL(blob);
@@ -2196,7 +2206,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"2.5.0";
+  const cur=window.AndroidBridge?AndroidBridge.version():"2.5.0.3";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2374,7 +2384,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.5.0";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.5.0.3";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
