@@ -98,6 +98,34 @@ iframe.bili{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block}
 .badge{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:11.5px;color:var(--muted);margin-right:5px}
 .loadMore{display:block;width:100%;margin:14px 0;padding:13px}
 body.light{--bg:#f5f5f7;--card:#ffffff;--text:#1a1a1e;--muted:#6b6b73;--border:#e2e2e8}
+
+/* UX overhaul v2 */
+#imgViewer{background:#000}
+#imgViewer .bar{position:absolute;top:0;left:0;right:0;z-index:5;background:linear-gradient(#000c,#0000);border:0}
+#imgViewer .body{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+#imgViewerImg{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.imgNav{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:44px;height:64px;
+  border-radius:12px;background:#0008;color:#fff;font-size:26px;border:0}
+#imgPrevFloat{left:8px}#imgNextFloat{right:8px}
+.musicPlayer{border-radius:20px;padding:18px;background:linear-gradient(145deg,var(--card),#23232e);
+  box-shadow:0 10px 30px #0007;margin:10px 0}
+body.adult .musicPlayer{background:linear-gradient(145deg,#2a1218,#1a0d12)}
+.musicPlayer .disc{width:72px;height:72px;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 6px #0006,0 8px 20px #0008}
+.musicPlayer.playing .disc{animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.musicPlayer .controls{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.musicPlayer .controls button{width:44px;height:44px;border-radius:50%;font-size:17px}
+.musicPlayer .controls button.main{width:62px;height:62px;font-size:26px;
+  background:var(--accent,#4f7cff);color:#fff}
+.tvGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0}
+.tvCard{border-radius:16px;padding:22px 12px;text-align:center;background:linear-gradient(145deg,#2a1218,#171017);
+  border:1px solid #ffffff22;position:relative}
+.tvCard .name{font-size:19px;font-weight:700;color:#fff}
+.tvCard .sub{color:#c9a;font-size:12px;margin:6px 0 12px}
+.tvCard .rec{position:absolute;top:8px;right:8px;border-radius:999px;padding:4px 10px}
+.videoRow{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--card);margin:8px 0;align-items:center}
+.videoRow img{width:128px;height:72px;object-fit:cover;border-radius:10px}
 </style>
 </head>
 <body>
@@ -767,10 +795,14 @@ const ADULT_TV=[
   ["Leo","http://88.212.7.11/live/test_leo_hd_hevc/playlist.m3u8"],
   ["RealityKings","http://88.212.7.11/live/test_realitykings_sd_hevc/playlist.m3u8"]];
 function loadAdultTv(){
+  $("#adultLiveGrid").className="tvGrid";
   $("#adultLiveGrid").innerHTML=ADULT_TV.map(([name],i)=>
-    `<div class="card" data-tv="${i}"><div class="t" style="padding:26px 10px;font-size:18px;text-align:center">📺 ${esc(name)}</div>
-     <div class="s" style="text-align:center">成人电视频道 · 点开播放</div>
-     <button data-tvrec="${i}" style="display:block;margin:8px auto">⏺ 录屏</button></div>`).join("");
+    `<div class="tvCard" data-tv="${i}">
+       <button class="rec" data-tvrec="${i}">⏺</button>
+       <div style="font-size:34px">📺</div>
+       <div class="name">${esc(name)}</div>
+       <div class="sub">成人电视 · 高清直播</div>
+       <button class="primary">▶ 播放</button></div>`).join("");
   $$("#adultLiveGrid [data-tvrec]").forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     const i=+b.dataset.tvrec;
@@ -974,15 +1006,8 @@ async function loadChapters(id,title,resume){
       mangaCover="https://t1.nhentai.net/"+(d.thumbnail.path||d.thumbnail);
       mangaChapters=[{id:id.slice(3),label:"全本 "+d.num_pages+" 页",free:true,
         pages:(d.pages||[]).map(pg=>"https://i1.nhentai.net/"+pg.path)}];
-      const prog=store.get("mangaProgress",{})[id];
-      $("#pageBody").innerHTML=`
-        <div class="detailHead"><img src="${esc(mangaCover)}" alt="" referrerpolicy="no-referrer">
-          <div><div class="t">${esc(title)}</div>
-          <div class="s">共 ${d.num_pages} 页 · 中文<br><span class="badge">成人漫画</span></div>
-          <div style="margin-top:12px"><button class="primary" id="mangaStart">
-            ${prog?"继续阅读":"开始阅读"}</button></div></div></div>`;
-      $("#mangaStart").onclick=()=>readChapter(0);
-      if(resume)readChapter(0);
+      closeOverlay("page");
+      readChapter(0);
     }catch(e){
       $("#pageBody").innerHTML='<div class="hint" style="padding:20px">加载失败（'+esc(e.message||String(e))+'），境外源可能需要代理。</div>';
     }
@@ -1007,9 +1032,12 @@ async function loadChapters(id,title,resume){
         free:nuxtResolve(m[5],vals)===true||nuxtResolve(m[4],vals)===true});
     }
     if(!mangaChapters.length)throw new Error("章节解析失败");
-    showMangaDetail(desc,status,resume);
+    window.__mangaDesc=desc;window.__mangaStatus=status;
+    const prog=store.get("mangaProgress",{})[mangaId];
+    closeOverlay("page");
+    readChapter(prog?prog.chapterIdx:0);
   }catch(e){
-    $("#pageBody").innerHTML='<div class="hint" style="padding:20px">快看源详情加载失败。返回点「MangaDex源」换源试试。</div>';
+    $("#pageBody").innerHTML='<div class="hint" style="padding:20px">快看源加载失败，返回重试。</div>';
   }
 }
 async function loadChaptersMD(id,title,resume){
@@ -1086,8 +1114,13 @@ async function readChapter(i){
   store.set("mangaProgress",prog);renderMangaShelf();
   addHistory("manga",mangaTitle+" "+ch.label,mangaId+"|"+mangaTitle);
   openReader(mangaTitle+" "+ch.label,'<div class="loading">加载页面中…</div>',
-    `<button id="chPrev">上一话</button><button id="chNext">下一话</button><button id="mangaDlBtn">⬇ 离线</button><button id="mangaModeBtn">横向翻页</button>`);
+    `<button id="chPrev">上一话</button><button id="chNext">下一话</button><button id="mangaDlBtn">⬇ 离线</button><button id="mangaModeBtn">横向翻页</button><button id="mangaCatalogBtn">目录</button>`);
   $("#chPrev").onclick=()=>readChapter(mangaChapterIdx-1);
+  const catBtn=$("#mangaCatalogBtn");
+  if(catBtn)catBtn.onclick=()=>{
+    closeOverlay("reader");
+    showMangaDetail(window.__mangaDesc||"",window.__mangaStatus||"",false);
+  };
   $("#chNext").onclick=()=>readChapter(mangaChapterIdx+1);
   try{
     let pages=[];
@@ -1811,7 +1844,7 @@ function initMusic(){
     if(el.id!=="adultMusic")el.style.display=adultMode?"none":"";
   });
   box.style.display=adultMode?"":"none";
-  if(adultMode){loadAdultMusic("ASMR");return;}
+  if(adultMode){loadAdultMusic("娇喘");return;}
   renderMusicCats();loadChart("热歌榜");
   $("#musicModeBtn").textContent=musicMode;
   const a=$("#audioPlayer");
