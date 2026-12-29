@@ -755,7 +755,8 @@ function initVideo(){
 }
 let adultVideoCat="热门",adultVideoPage=1;
 const ADULT_VIDEO_CATS={"热门":"all","亚洲":"asian","日本":"japanese","欧美":"american",
-"制服":"uniform","丝袜":"stockings","人妻":"milf","学生妹":"schoolgirl"};
+"制服":"uniform","丝袜":"stockings","人妻":"milf","学生妹":"schoolgirl","韩国":"korean",
+"按摩":"massage","瑜伽":"yoga","泳池":"pool","办公室":"office","护士":"nurse","教师":"teacher"};
 async function loadAdultVideos(cat,more){
   adultVideoCat=cat||adultVideoCat;
   if(!more)adultVideoPage=1;
@@ -1004,7 +1005,7 @@ $("#liveUrlBtn")&&($("#liveUrlBtn").onclick=async()=>{
 let mangaMode="榜单推荐",mangaQuery="",mangaChapters=[],mangaChapterIdx=-1,
     mangaTitle="",mangaId="",mangaCover="",mangaDescOrder=true,mangaSource="kuaikan";
 const MANGA_CATS=["榜单推荐","恋爱","热血","悬疑","都市","古风","校园","搞笑"];
-const ADULT_MANGA_CATS=["中文热门","最新中文","巨乳","人妻","学生","女仆","纯爱"];
+const ADULT_MANGA_CATS=["中文热门","最新中文","巨乳","人妻","学生","女仆","纯爱","姐姐","青梅竹马","泳装","制服","催眠"];
 function splitTop(s){
   const out=[];let depth=0,cur="",inq=false,esc=false;
   for(const ch of s){
