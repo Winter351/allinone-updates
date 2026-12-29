@@ -1510,6 +1510,18 @@ function renderNovelDiscovery(){
     toggleShelf([...NOVEL_BOOKS,...ADULT_BOOKS].find(b=>b.slug===el.dataset.addshelf));
   });
 }
+async function toSimplified(text){
+  try{
+    if(!window.OpenCC){
+      await new Promise((res,rej)=>{
+        const sc=document.createElement("script");
+        sc.src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js";
+        sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);
+      });
+    }
+    return OpenCC.Converter({from:"tw",to:"cn"})(text);
+  }catch(e){return text;}
+}
 async function loadAdultNovels(){
   $("#novelBooks").innerHTML='<div class="loading">加载小说中…</div>';
   try{
@@ -1518,6 +1530,7 @@ async function loadAdultNovels(){
     const posts=[...doc.querySelectorAll("item")].map(it=>({
       title:it.querySelector("title").textContent,
       link:it.querySelector("link").textContent}));
+    for(const p of posts)p.title=await toSimplified(p.title);
     window._adultPosts=posts;
     $("#novelBooks").innerHTML=posts.map((p,i)=>
       `<div class="book" data-adultnovel="${i}"><div class="t">📖 ${esc(p.title)}</div></div>`).join("");
@@ -1532,7 +1545,7 @@ async function loadAdultNovels(){
         const txt=body.textContent.split("\n").map(s=>s.trim())
           .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
         $("#pageBody").innerHTML='<div style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
-          +esc(txt)+'</div>';
+          +esc(await toSimplified(txt))+'</div>';
       }catch(e){$("#pageBody").innerHTML='<div class="hint">正文加载失败，返回重试。</div>';}
     });
   }catch(e){
