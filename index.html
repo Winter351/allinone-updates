@@ -731,7 +731,8 @@ async function loadAdultVideos(cat,more){
       });
       const titles=cards.map(c=>c.dataset.vtitle);
       const i=cards.indexOf(el);
-      openHalfPlayer(urls.map((u,k)=>({url:u,title:titles[k]})),i);
+      openHalfPlayer(urls.map((u,k)=>({url:u,title:titles[k],
+        thumb:(cards[k].querySelector("img")||{}).src||""})),i);
       if(false)openPage(el.dataset.vtitle,
         `<iframe src="${esc(el.dataset.embed)}" style="width:100%;height:100%;border:0"
           allow="autoplay; fullscreen" allowfullscreen></iframe>`);
@@ -777,7 +778,7 @@ try{liveChannels=store.get("myChannels",[]).concat(liveChannels);}catch(e){}
 let liveGroup="全部";
 function playLive(title,url){
   $("#liveNow").textContent="📺 "+title;
-  openHalfPlayer(liveChannels.map(c=>({url:c.url,title:c.title})),
+  openHalfPlayer(liveChannels.map(c=>({url:c.url,title:c.title,thumb:c.logo||""})),
     Math.max(0,liveChannels.findIndex(c=>c.url===url)));
   addHistory("live",title,url);
   $$("#liveList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
@@ -1284,7 +1285,9 @@ function novelSources(book){
   return [
     {name:"jsDelivr源",url:`https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/${book.slug}.txt.gz.b64`},
     {name:"Statically源",url:`https://cdn.statically.io/gh/Winter351/allinone-updates/main/novels/${book.slug}.txt.gz.b64`},
-    {name:"GitHub源",url:`https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/${book.slug}.txt.gz.b64`}
+    {name:"GitHub源",url:`https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/${book.slug}.txt.gz.b64`},
+    {name:"Fastly源",url:`https://fastly.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/${book.slug}.txt.gz.b64`},
+    {name:"GHProxy源",url:`https://gh-proxy.com/https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/${book.slug}.txt.gz.b64`}
   ];
 }
 async function loadBookText(book){
@@ -1294,6 +1297,8 @@ async function loadBookText(book){
     const urls=[
       "https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/"+book.slug+".txt.gz.b64",
       "https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/"+book.slug+".txt.gz.b64",
+      "https://fastly.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/"+book.slug+".txt.gz.b64",
+      "https://gh-proxy.com/https://raw.githubusercontent.com/Winter351/allinone-updates/main/novels/"+book.slug+".txt.gz.b64",
       "novels/"+book.slug+".txt.gz.b64"];
     for(const u of urls){
       try{raw=await fetchTimeout(u,"",30000);if(raw&&raw.length>1000)break;}catch(e){}
@@ -1998,7 +2003,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.27";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.28";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2170,7 +2175,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.27";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.28";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -2335,7 +2340,8 @@ let halfHls=null,halfItems=[],halfIdx=0;
 function openHalfPlayer(items,idx){
   if(window.AndroidBridge&&AndroidBridge.playHalf){
     AndroidBridge.playHalf(JSON.stringify(items.map(x=>x.url)),
-      JSON.stringify(items.map(x=>x.title||"")),idx);
+      JSON.stringify(items.map(x=>x.title||"")),
+      JSON.stringify(items.map(x=>x.thumb||"")),idx);
     addHistory("video",items[idx].title||"",items[idx].url);
     return;
   }
