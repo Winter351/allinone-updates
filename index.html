@@ -126,6 +126,9 @@ body.adult .musicPlayer{background:linear-gradient(145deg,#2a1218,#1a0d12)}
 .tvCard .rec{position:absolute;top:8px;right:8px;border-radius:999px;padding:4px 10px}
 .videoRow{display:flex;gap:12px;padding:10px;border-radius:14px;background:var(--card);margin:8px 0;align-items:center}
 .videoRow img{width:128px;height:72px;object-fit:cover;border-radius:10px}
+.floatBack{position:absolute;top:14px;left:14px;z-index:20;width:42px;height:42px;
+  border-radius:50%;background:#000a;color:#fff;font-size:20px;border:0}
+.overlay{position:relative}
 </style>
 </head>
 <body>
@@ -272,11 +275,13 @@ body.adult .musicPlayer{background:linear-gradient(145deg,#2a1218,#1a0d12)}
 </div>
 
 <div class="overlay" id="page">
+  <button class="floatBack" data-close="page">←</button>
   <div class="bar"><button data-close="page">←</button><div class="t" id="pageTitle"></div><span id="pageTools"></span></div>
   <div class="body" id="pageBody"></div>
 </div>
 
 <div class="overlay" id="reader">
+  <button class="floatBack" data-close="reader">←</button>
   <div class="bar"><button data-close="reader">←</button><div class="t" id="readerTitle"></div><span id="readerTools"></span></div>
   <div class="body" id="readerBody"></div>
 </div>
@@ -1928,7 +1933,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.20";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.21";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2100,7 +2105,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.20";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.21";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
