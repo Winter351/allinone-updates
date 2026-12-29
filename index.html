@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>全能匣子</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1220;--card:#162033;--card2:#1d2a42;--text:#eef2f7;--muted:#93a4bb;--accent:#f59e0b;--accent2:#38bdf8;--line:#26354d}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:72px}
+header{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.96);padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}
+header h1 small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+main{padding:12px 12px 20px;max-width:900px;margin:0 auto}
+section{display:none}section.on{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input[type=text],.toolbar input[type=search]{flex:1;min-width:140px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
+button,.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer}
+button:active,.btn:active{opacity:.75}
+button.primary,.btn.primary{background:var(--accent);color:#111827;border-color:var(--accent);font-weight:700}
+button.chip{border-radius:999px;padding:7px 13px;font-size:13px}
+button.chip.on{background:var(--accent);color:#111827;border-color:var(--accent);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#0f172a}
+.card .t{padding:8px;font-size:13px;line-height:1.35;word-break:break-word}
+.card .s{padding:0 8px 8px;font-size:12px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.row img{width:86px;height:54px;object-fit:cover;border-radius:8px;background:#0f172a;flex:none}
+.row img.cover{width:54px;height:76px}
+.row .grow{flex:1;min-width:0}
+.row .t{font-size:15px;line-height:1.35;word-break:break-word}
+.row .s{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+.row.playing{border-color:var(--accent)}
+.star{background:none;border:none;font-size:20px;padding:6px;color:var(--muted)}
+.star.on{color:var(--accent)}
+video.player{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block}
+audio{width:100%;margin:8px 0}
+.now{font-size:14px;margin:10px 2px;color:var(--accent2);min-height:20px;word-break:break-word}
+.hint{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 2px}
+.loading{text-align:center;color:var(--muted);padding:28px 0;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(13,20,36,.98);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:none;border-radius:0;padding:8px 0 9px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:20px;line-height:1}
+nav button.on{color:var(--accent);font-weight:700}
+.overlay{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+.overlay.on{display:flex}
+.overlay .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(11,18,32,.97);border-bottom:1px solid var(--line)}
+.overlay .bar .t{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overlay .body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+#imgViewer .body{display:flex;align-items:center;justify-content:center}
+#imgViewer img{max-width:100%;max-height:100%;object-fit:contain}
+#reader .body{background:#0b1220}
+#reader .pages img{width:100%;display:block;margin:0 auto 4px}
+#reader .text{max-width:760px;margin:0 auto;padding:20px 18px 60px;font-size:18px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+#reader.light .body{background:#f7f2e7;color:#222}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(0,0,0,.88);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:99;display:none;max-width:88vw;text-align:center}
+label.file{display:inline-block}
+input[type=file]{display:none}
+.chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.book{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px}
+.book .t{font-size:16px;font-weight:700}.book .s{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>全能匣子<small id="subtitle">图片 · 视频 · 直播 · 漫画 · 小说 · 音乐</small></h1>
+  <button id="favBtn">★ 收藏</button>
+  <button id="updateBtn">更新</button>
+  <button id="aboutBtn">说明</button>
+</header>
+<main>
+<!-- 图片 -->
+<section id="sec-image">
+  <div class="toolbar">
+    <button class="primary" id="imgRefresh">换一批</button>
+    <label class="btn" for="imgFile">打开本地图片</label>
+    <input type="file" id="imgFile" accept="image/*" multiple>
+  </div>
+  <div class="hint">在线图片来自 Picsum 公开图库，点图看大图。本地图片只在手机里打开，不上传。</div>
+  <div id="imgGrid" class="grid"></div>
+  <div id="imgLoading" class="loading">加载中…</div>
+</section>
+
+<!-- 视频 -->
+<section id="sec-video">
+  <video id="videoPlayer" class="player" controls playsinline poster=""></video>
+  <div class="now" id="videoNow">选一个视频播放，或打开本地视频 / 粘贴视频链接</div>
+  <div class="toolbar">
+    <label class="btn primary" for="videoFile">打开本地视频</label>
+    <input type="file" id="videoFile" accept="video/*">
+    <input type="text" id="videoUrl" placeholder="粘贴 mp4 / m3u8 链接">
+    <button id="videoUrlBtn">播放链接</button>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="videoSearch" placeholder="搜 Internet Archive 公开影视，如 Charlie Chaplin">
+    <button id="videoSearchBtn">搜索</button>
+    <button id="videoSampleBtn">示例视频</button>
+  </div>
+  <div id="videoList" class="list"></div>
+</section>
+
+<!-- 直播 -->
+<section id="sec-live">
+  <video id="livePlayer" class="player" controls playsinline></video>
+  <div class="now" id="liveNow">选一个频道播放。直播源不稳定时换一个同名频道试试。</div>
+  <div class="toolbar">
+    <button class="primary" id="liveLoadBtn">加载公开频道表（中国）</button>
+    <input type="search" id="liveSearch" placeholder="搜频道，如 CCTV、卫视、体育">
+  </div>
+  <div class="toolbar">
+    <input type="text" id="liveUrl" placeholder="粘贴直播 m3u8 链接，或 m3u 频道表链接">
+    <button id="liveUrlBtn">播放 / 导入</button>
+  </div>
+  <div class="toolbar" id="liveGroups"></div>
+  <div id="liveList" class="list"></div>
+</section>
+
+<!-- 漫画 -->
+<section id="sec-manga">
+  <div class="toolbar">
+    <input type="search" id="mangaSearch" placeholder="搜漫画名（中/英/日）">
+    <button class="primary" id="mangaSearchBtn">搜索</button>
+    <label class="btn" for="mangaFile">本地图片当漫画看</label>
+    <input type="file" id="mangaFile" accept="image/*" multiple>
+  </div>
+  <div class="toolbar">
+    <button class="chip on" data-manga-lang="all">热门</button>
+    <button class="chip" data-manga-lang="zh">有中文译本</button>
+  </div>
+  <div class="hint">在线漫画来自 MangaDex 公开接口，只显示安全/轻度分级。点封面选章节，上下滑动看。</div>
+  <div id="mangaGrid" class="grid"></div>
+  <div id="mangaDetail"></div>
+</section>
+
+<!-- 小说 -->
+<section id="sec-novel">
+  <div class="toolbar">
+    <input type="search" id="novelSearch" placeholder="搜维基文库，如 西游记 第一回">
+    <button class="primary" id="novelSearchBtn">搜索</button>
+    <label class="btn" for="novelFile">打开本地 txt</label>
+    <input type="file" id="novelFile" accept=".txt,text/plain">
+  </div>
+  <div class="toolbar" id="novelChips"></div>
+  <div id="novelList"></div>
+</section>
+
+<!-- 音乐 -->
+<section id="sec-music">
+  <div class="now" id="musicNow">选一首播放</div>
+  <audio id="audioPlayer" controls></audio>
+  <div class="toolbar">
+    <label class="btn primary" for="musicFile">打开本地音乐</label>
+    <input type="file" id="musicFile" accept="audio/*" multiple>
+    <input type="text" id="musicUrl" placeholder="粘贴 mp3 等音频链接">
+    <button id="musicUrlBtn">播放链接</button>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="musicSearch" placeholder="搜 Internet Archive 公开音频">
+    <button id="musicSearchBtn">搜索</button>
+    <button id="musicSampleBtn">示例歌单</button>
+    <button id="musicNextBtn">下一首</button>
+  </div>
+  <div id="musicList" class="list"></div>
+</section>
+</main>
+
+<nav id="tabbar">
+  <button data-tab="image" class="on"><span class="ic">🖼</span>图片</button>
+  <button data-tab="video"><span class="ic">🎬</span>视频</button>
+  <button data-tab="live"><span class="ic">📺</span>直播</button>
+  <button data-tab="manga"><span class="ic">📚</span>漫画</button>
+  <button data-tab="novel"><span class="ic">📖</span>小说</button>
+  <button data-tab="music"><span class="ic">🎵</span>音乐</button>
+</nav>
+
+<div class="overlay" id="imgViewer">
+  <div class="bar"><button data-close="imgViewer">← 返回</button><div class="t" id="imgViewerTitle"></div>
+  <button id="imgPrev">上一张</button><button id="imgNext">下一张</button></div>
+  <div class="body"><img id="imgViewerImg" alt=""></div>
+</div>
+
+<div class="overlay" id="reader">
+  <div class="bar"><button data-close="reader">← 返回</button><div class="t" id="readerTitle"></div>
+  <span id="readerTools"></span></div>
+  <div class="body" id="readerBody"></div>
+</div>
+
+<div id="toast"></div>
+<script src="hls.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastTimer=null;
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2600);}
+async function fetchT(url,ms=20000){const c=new AbortController();const id=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{signal:c.signal});}finally{clearTimeout(id);}}
+async function fetchJSON(url){const r=await fetchT(url);if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}
+function pauseOthers(except){["#videoPlayer","#livePlayer","#audioPlayer"].forEach(s=>{const el=$(s);if(el!==except&&!el.paused)el.pause();});}
+let hlsInstances={};
+function playStream(videoEl,url){
+  pauseOthers(videoEl);
+  const key=videoEl.id;
+  if(hlsInstances[key]){hlsInstances[key].destroy();delete hlsInstances[key];}
+  const isHls=/\.m3u8(\?|$)/i.test(url)||url.includes("playlist.m3u8")||url.includes(".smil");
+  if(isHls&&window.Hls&&Hls.isSupported()&&!videoEl.canPlayType("application/vnd.apple.mpegurl")){
+    const h=new Hls({maxBufferLength:30});hlsInstances[key]=h;h.loadSource(url);h.attachMedia(videoEl);
+    h.on(Hls.Events.MANIFEST_PARSED,()=>videoEl.play().catch(()=>{}));
+    h.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)toast("这个源播不了，换一个试试");});
+  }else{
+    videoEl.src=url;videoEl.play().catch(()=>toast("播放失败，源可能失效或需要网络"));
+  }
+}
+/* 收藏 */
+function getFavs(){try{return JSON.parse(localStorage.getItem("favs")||"[]");}catch(e){return[];}}
+function isFav(type,url){return getFavs().some(f=>f.type===type&&f.url===url);}
+function toggleFav(type,title,url,btn){
+  let favs=getFavs();
+  if(isFav(type,url)){favs=favs.filter(f=>!(f.type===type&&f.url===url));toast("已取消收藏");}
+  else{favs.unshift({type,title,url});toast("已收藏");}
+  localStorage.setItem("favs",JSON.stringify(favs.slice(0,200)));
+  if(btn)btn.classList.toggle("on",isFav(type,url));
+}
+function starBtn(type,title,url){
+  const b=document.createElement("button");b.className="star"+(isFav(type,url)?" on":"");b.textContent="★";b.title="收藏";
+  b.onclick=e=>{e.stopPropagation();toggleFav(type,title,url,b);};return b;
+}
+$("#favBtn").onclick=()=>{
+  const favs=getFavs();
+  openReader("我的收藏",favs.length?favs.map((f,i)=>
+    `<div class="row" data-fav="${i}" style="margin:10px"><div class="grow"><div class="t">${esc(f.title)}</div><div class="s">${esc({video:"视频",live:"直播",music:"音乐"}[f.type]||f.type)}</div></div><button>打开</button></div>`).join("")
+    :'<div class="hint" style="padding:20px">还没有收藏。在视频、直播、音乐列表点 ★ 收藏。</div>',"");
+  $$("#readerBody [data-fav]").forEach(el=>el.onclick=()=>{
+    const f=favs[+el.dataset.fav];closeOverlay("reader");
+    if(f.type==="live"){switchTab("live");playLive(f.title,f.url);}
+    else if(f.type==="music"){switchTab("music");playMusic(f.title,f.url);}
+    else{switchTab("video");playVideo(f.title,f.url);}
+  });
+};
+$("#aboutBtn").onclick=()=>openReader("说明",
+ `<div class="text" style="font-size:16px">全能匣子 v${window.AndroidBridge?AndroidBridge.version():"1.1"}
+
+六个板块，源由 Archer 选的公开免费源：
+· 图片：Picsum 公开图库
+· 视频：示例片 + Internet Archive 公开影视，可搜
+· 直播：公开频道表（iptv-org 中国频道）+ 自填 m3u8/m3u
+· 漫画：MangaDex 公开接口（安全/轻度分级）
+· 小说：维基文库（公版书）+ 本地 txt
+· 音乐：SoundHelix 示例 + Internet Archive 公开音频，可搜
+
+每个板块都能打开手机本地文件，也能粘贴链接播放。本地文件不上传。
+直播和在线源受网络与地区影响，播不了就换同名源或自填链接。
+想换源、加搜索、加下载，跟 Archer 说一声改下一版。</div>`,"");
+
+/* 标签页 */
+const inited={};
+function switchTab(name){
+  $$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  $$("main section").forEach(s=>s.classList.toggle("on",s.id==="sec-"+name));
+  window.scrollTo(0,0);
+  if(!inited[name]){inited[name]=true;({image:initImage,video:initVideo,live:initLive,manga:initManga,novel:initNovel,music:initMusic}[name]||(()=>{}))();}
+}
+$$("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+/* 覆盖层与返回键 */
+function closeOverlay(id){$("#"+id).classList.remove("on");}
+$$("[data-close]").forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
+window.__handleBack=()=>{
+  for(const id of ["imgViewer","reader"])if($("#"+id).classList.contains("on")){closeOverlay(id);return true;}
+  return false;
+};
+function openReader(title,html,toolsHtml){
+  $("#readerTitle").textContent=title;
+  $("#readerTools").innerHTML=toolsHtml||"";
+  $("#readerBody").innerHTML=html;
+  $("#readerBody").scrollTop=0;
+  $("#reader").classList.remove("light");
+  $("#reader").classList.add("on");
+}
+/* ===== 图片 ===== */
+let imgItems=[],imgIdx=0;
+function renderImages(){
+  $("#imgGrid").innerHTML=imgItems.map((it,i)=>
+    `<div class="card" data-img="${i}"><img loading="lazy" src="${esc(it.thumb)}" alt=""><div class="t">${esc(it.title)}</div></div>`).join("");
+  $$("#imgGrid [data-img]").forEach(el=>el.onclick=()=>showImage(+el.dataset.img));
+}
+function showImage(i){
+  if(!imgItems.length)return;
+  imgIdx=(i+imgItems.length)%imgItems.length;
+  $("#imgViewerTitle").textContent=imgItems[imgIdx].title;
+  $("#imgViewerImg").src=imgItems[imgIdx].full;
+  $("#imgViewer").classList.add("on");
+}
+$("#imgPrev").onclick=()=>showImage(imgIdx-1);
+$("#imgNext").onclick=()=>showImage(imgIdx+1);
+async function loadImages(){
+  $("#imgLoading").textContent="加载中…";$("#imgLoading").style.display="block";
+  try{
+    const page=1+Math.floor(Math.random()*20);
+    const data=await fetchJSON(`https://picsum.photos/v2/list?page=${page}&limit=30`);
+    imgItems=data.map(d=>({title:d.author||("图片 "+d.id),
+      thumb:`https://picsum.photos/id/${d.id}/400/400`,
+      full:`https://picsum.photos/id/${d.id}/1200/900`}));
+    renderImages();$("#imgLoading").style.display="none";
+  }catch(e){$("#imgLoading").textContent="在线图片加载失败，检查网络后点「换一批」，或打开本地图片。";}
+}
+function initImage(){loadImages();}
+$("#imgRefresh").onclick=loadImages;
+$("#imgFile").onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  imgItems=files.map(f=>({title:f.name,thumb:URL.createObjectURL(f),full:URL.createObjectURL(f)})).concat(imgItems);
+  renderImages();toast("已打开 "+files.length+" 张本地图片");
+};
+
+/* ===== 视频 ===== */
+const SAMPLE_VIDEOS=[
+ ["Big Buck Bunny 大兔子","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"],
+ ["Elephants Dream 大象之梦","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"],
+ ["Sintel 辛特尔","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"],
+ ["Tears of Steel 钢铁之泪","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"],
+ ["For Bigger Blazes 广告片1","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"],
+ ["For Bigger Escapes 广告片2","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"],
+ ["For Bigger Fun 广告片3","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4"],
+ ["For Bigger Joyrides 广告片4","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"],
+ ["Subaru 广告","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4"]
+].map(([title,url])=>({title,url,poster:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/"+url.split("/").pop().replace(".mp4",".jpg"),sub:"示例视频"}));
+function playVideo(title,url){
+  $("#videoNow").textContent="▶ "+title;
+  $("#videoPlayer").poster="";
+  playStream($("#videoPlayer"),url);
+  $$("#videoList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
+}
+function renderVideoList(items){
+  const box=$("#videoList");box.innerHTML="";
+  if(!items.length){box.innerHTML='<div class="hint">没有结果，换个关键词试试。</div>';return;}
+  items.forEach(it=>{
+    const row=document.createElement("div");row.className="row";row.dataset.url=it.url||"";
+    row.innerHTML=`<img loading="lazy" src="${esc(it.poster||"")}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="grow"><div class="t">${esc(it.title)}</div><div class="s">${esc(it.sub||"")}</div></div>`;
+    if(it.url)row.appendChild(starBtn("video",it.title,it.url));
+    row.onclick=async()=>{
+      if(it.url)return playVideo(it.title,it.url);
+      if(it.archiveId){
+        $("#videoNow").textContent="正在找可播放文件："+it.title;
+        try{
+          const meta=await fetchJSON("https://archive.org/metadata/"+encodeURIComponent(it.archiveId));
+          const files=(meta.files||[]).filter(f=>/\.(mp4|m4v|webm|ogv)$/i.test(f.name))
+            .sort((a,b)=>(+a.size||1e18)-(+b.size||1e18));
+          if(!files.length){toast("这个条目没有可直接播放的视频文件");return;}
+          playVideo(it.title,"https://archive.org/download/"+encodeURIComponent(it.archiveId)+"/"+encodeURIComponent(files[0].name));
+        }catch(e){toast("加载失败，换一个试试");}
+      }
+    };
+    box.appendChild(row);
+  });
+}
+async function searchArchive(kind,q){
+  const type=kind==="video"?"movies":"audio";
+  const url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(`(${q}) AND mediatype:${type}`)
+    +"&fl[]=identifier&fl[]=title&fl[]=downloads&sort[]=downloads+desc&rows=24&page=1&output=json";
+  const data=await fetchJSON(url);
+  return (data.response.docs||[]).map(d=>({title:d.title||d.identifier,archiveId:d.identifier,
+    poster:"https://archive.org/services/img/"+encodeURIComponent(d.identifier),
+    sub:"Internet Archive · 下载 "+(d.downloads||0)}));
+}
+function initVideo(){renderVideoList(SAMPLE_VIDEOS);}
+$("#videoSampleBtn").onclick=()=>renderVideoList(SAMPLE_VIDEOS);
+$("#videoSearchBtn").onclick=async()=>{
+  const q=$("#videoSearch").value.trim();if(!q)return toast("先输入关键词");
+  $("#videoList").innerHTML='<div class="loading">搜索中…</div>';
+  try{renderVideoList(await searchArchive("video",q));}
+  catch(e){$("#videoList").innerHTML='<div class="hint">搜索失败，检查网络再试。</div>';}
+};
+$("#videoFile").onchange=e=>{const f=e.target.files[0];if(f)playVideo(f.name,URL.createObjectURL(f));};
+$("#videoUrlBtn").onclick=()=>{const u=$("#videoUrl").value.trim();if(u)playVideo("链接视频",u);else toast("先粘贴链接");};
+/* ===== 直播 ===== */
+let liveChannels=[
+ {title:"CCTV+ 1 新闻",url:"https://cd-live-stream.news.cctvplus.com/live/smil:CHANNEL1.smil/playlist.m3u8",group:"新闻",logo:""},
+ {title:"CCTV+ 2 新闻",url:"https://cd-live-stream.news.cctvplus.com/live/smil:CHANNEL2.smil/playlist.m3u8",group:"新闻",logo:""},
+ {title:"DW 德国之声（英文）",url:"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8",group:"国际",logo:""},
+ {title:"测试源 Mux",url:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",group:"测试",logo:""},
+ {title:"测试源 Apple",url:"https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8",group:"测试",logo:""}
+];
+try{liveChannels=JSON.parse(localStorage.getItem("myChannels")||"[]").concat(liveChannels);}catch(e){}
+let liveGroup="全部";
+function playLive(title,url){
+  $("#liveNow").textContent="📺 "+title+"（加载中，直播源可能要等几秒）";
+  playStream($("#livePlayer"),url);
+  $$("#liveList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
+}
+function renderLive(){
+  const q=$("#liveSearch").value.trim().toLowerCase();
+  const groups=["全部",...new Set(liveChannels.map(c=>c.group).filter(Boolean))];
+  $("#liveGroups").innerHTML=groups.slice(0,14).map(g=>
+    `<button class="chip${g===liveGroup?" on":""}" data-group="${esc(g)}">${esc(g)}</button>`).join("");
+  $$("#liveGroups [data-group]").forEach(b=>b.onclick=()=>{liveGroup=b.dataset.group;renderLive();});
+  const items=liveChannels.filter(c=>(liveGroup==="全部"||c.group===liveGroup)
+    &&(!q||c.title.toLowerCase().includes(q)||(c.group||"").toLowerCase().includes(q)));
+  const box=$("#liveList");box.innerHTML="";
+  if(!items.length){box.innerHTML='<div class="hint">没有匹配频道。点「加载公开频道表」或自填链接。</div>';return;}
+  items.slice(0,300).forEach(c=>{
+    const row=document.createElement("div");row.className="row";row.dataset.url=c.url;
+    row.innerHTML=`<img loading="lazy" src="${esc(c.logo||"")}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}</div></div>`;
+    row.appendChild(starBtn("live",c.title,c.url));
+    row.onclick=()=>playLive(c.title,c.url);
+    box.appendChild(row);
+  });
+  if(items.length>300)box.insertAdjacentHTML("beforeend",'<div class="hint">只显示前 300 个，用搜索缩小范围。</div>');
+}
+function parseM3U(text){
+  const lines=text.split(/\r?\n/),out=[];let cur=null;
+  for(const line of lines){
+    const s=line.trim();
+    if(s.startsWith("#EXTINF")){
+      const name=s.includes(",")?s.slice(s.lastIndexOf(",")+1).trim():"未命名频道";
+      const logo=(s.match(/tvg-logo="([^"]*)"/)||[])[1]||"";
+      const group=(s.match(/group-title="([^"]*)"/)||[])[1]||"频道";
+      cur={title:name,logo,group,url:""};
+    }else if(s&&!s.startsWith("#")&&cur){cur.url=s;out.push(cur);cur=null;}
+  }
+  return out;
+}
+async function loadLivePlaylist(url,label){
+  $("#liveNow").textContent="正在加载频道表…";
+  const r=await fetchT(url,30000);if(!r.ok)throw new Error("HTTP "+r.status);
+  const chans=parseM3U(await r.text());
+  if(!chans.length)throw new Error("频道表里没解析到频道");
+  const seen=new Set(liveChannels.map(c=>c.url));
+  liveChannels=liveChannels.concat(chans.filter(c=>!seen.has(c.url)));
+  liveGroup="全部";renderLive();
+  $("#liveNow").textContent=`已加载 ${label}：新增 ${chans.length} 个频道，点一个播放。部分源可能失效或限地区。`;
+  toast("频道表加载完成："+chans.length+" 个");
+}
+function initLive(){renderLive();}
+$("#liveSearch").oninput=renderLive;
+$("#liveLoadBtn").onclick=async()=>{
+  try{await loadLivePlaylist("https://iptv-org.github.io/iptv/countries/cn.m3u","公开频道表（中国）");}
+  catch(e){toast("频道表加载失败，检查网络，或自填直播链接");$("#liveNow").textContent="频道表加载失败。可以自填 m3u8 链接播放。";}
+};
+$("#liveUrlBtn").onclick=async()=>{
+  const u=$("#liveUrl").value.trim();if(!u)return toast("先粘贴链接");
+  if(/\.m3u(\?|$)/i.test(u)&&!/\.m3u8/i.test(u)){
+    try{await loadLivePlaylist(u,"自填频道表");}catch(e){toast("频道表导入失败");}
+  }else{
+    playLive("自填直播源",u);
+    const mine=JSON.parse(localStorage.getItem("myChannels")||"[]");
+    if(!mine.some(c=>c.url===u)){mine.unshift({title:"我的直播源 "+new Date().toLocaleDateString(),url:u,group:"我的",logo:""});
+      localStorage.setItem("myChannels",JSON.stringify(mine.slice(0,50)));}
+  }
+};
+/* ===== 漫画 ===== */
+let mangaLang="all",mangaChapters=[],mangaChapterIdx=-1,mangaTitle="";
+function mangaName(attr){
+  const t=attr.title||{};
+  const alt=(attr.altTitles||[]).find(a=>a.zh)||(attr.altTitles||[]).find(a=>a["zh-hk"])||{};
+  return t.zh||alt.zh||alt["zh-hk"]||t.en||t["ja-ro"]||Object.values(t)[0]||"未命名";
+}
+async function loadManga(query){
+  $("#mangaDetail").innerHTML="";
+  $("#mangaGrid").innerHTML='<div class="loading">加载漫画中…</div>';
+  const p=new URLSearchParams({limit:"24"});
+  p.append("includes[]","cover_art");
+  p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");
+  if(query)p.set("title",query);else p.set("order[followedCount]","desc");
+  if(mangaLang==="zh")p.append("availableTranslatedLanguage[]","zh");
+  try{
+    const data=await fetchJSON("https://api.mangadex.org/manga?"+p.toString());
+    const items=data.data||[];
+    if(!items.length){$("#mangaGrid").innerHTML='<div class="hint">没搜到，换个名字试试（英文/日文名更容易搜到）。</div>';return;}
+    $("#mangaGrid").innerHTML=items.map(m=>{
+      const cover=(m.relationships||[]).find(r=>r.type==="cover_art");
+      const file=cover&&cover.attributes?cover.attributes.fileName:"";
+      const img=file?`https://uploads.mangadex.org/covers/${m.id}/${file}.256.jpg`:"";
+      return `<div class="card" data-manga="${m.id}" data-title="${esc(mangaName(m.attributes))}">
+        <img loading="lazy" src="${esc(img)}" alt="" style="aspect-ratio:3/4">
+        <div class="t">${esc(mangaName(m.attributes))}</div>
+        <div class="s">${esc(m.attributes.status||"")} ${m.attributes.year||""}</div></div>`;
+    }).join("");
+    $$("#mangaGrid [data-manga]").forEach(el=>el.onclick=()=>loadChapters(el.dataset.manga,el.dataset.title));
+  }catch(e){$("#mangaGrid").innerHTML='<div class="hint">漫画加载失败（源在境外，网络不好时会这样）。可重试，或用本地图片看。</div>';}
+}
+async function loadChapters(id,title){
+  mangaTitle=title;
+  $("#mangaDetail").innerHTML='<div class="loading">加载章节中…</div>';
+  $("#mangaDetail").scrollIntoView({behavior:"smooth"});
+  const p=new URLSearchParams({limit:"500"});
+  p.append("translatedLanguage[]","zh");p.append("translatedLanguage[]","en");
+  p.append("contentRating[]","safe");p.append("contentRating[]","suggestive");
+  p.set("order[chapter]","asc");
+  try{
+    const data=await fetchJSON(`https://api.mangadex.org/manga/${id}/feed?`+p.toString());
+    const byChap=new Map();
+    (data.data||[]).forEach(ch=>{
+      const a=ch.attributes,key=a.chapter??("x"+ch.id);
+      const old=byChap.get(key);
+      if(!old||(a.translatedLanguage==="zh"&&old.attributes.translatedLanguage!=="zh"))byChap.set(key,ch);
+    });
+    mangaChapters=[...byChap.values()].sort((a,b)=>(parseFloat(a.attributes.chapter)||0)-(parseFloat(b.attributes.chapter)||0));
+    if(!mangaChapters.length){$("#mangaDetail").innerHTML='<div class="hint">这部没有中文/英文章节，换一部看看。</div>';return;}
+    $("#mangaDetail").innerHTML=`<div class="book"><div class="t">${esc(title)}</div>
+      <div class="s">共 ${mangaChapters.length} 章（中文优先），点章节开始看</div>
+      <div class="chapters">${mangaChapters.map((ch,i)=>
+        `<button class="chip" data-ch="${i}">第${esc(ch.attributes.chapter||"?")}话${ch.attributes.translatedLanguage==="zh"?"":" EN"}</button>`).join("")}</div></div>`;
+    $$("#mangaDetail [data-ch]").forEach(b=>b.onclick=()=>readChapter(+b.dataset.ch));
+  }catch(e){$("#mangaDetail").innerHTML='<div class="hint">章节加载失败，重试一次。</div>';}
+}
+async function readChapter(i){
+  if(i<0||i>=mangaChapters.length)return toast("没有这一章了");
+  mangaChapterIdx=i;
+  const ch=mangaChapters[i];
+  openReader(`${mangaTitle} 第${ch.attributes.chapter||"?"}话`,'<div class="loading">加载页面中…</div>',
+    `<button id="chPrev">上一话</button><button id="chNext">下一话</button>`);
+  $("#chPrev").onclick=()=>readChapter(mangaChapterIdx-1);
+  $("#chNext").onclick=()=>readChapter(mangaChapterIdx+1);
+  try{
+    const data=await fetchJSON("https://api.mangadex.org/at-home/server/"+ch.id);
+    const pages=(data.chapter.dataSaver&&data.chapter.dataSaver.length)?data.chapter.dataSaver:data.chapter.data;
+    const kind=(data.chapter.dataSaver&&data.chapter.dataSaver.length)?"data-saver":"data";
+    $("#readerBody").innerHTML='<div class="pages">'+pages.map(f=>
+      `<img loading="lazy" src="${esc(data.baseUrl)}/${kind}/${esc(data.chapter.hash)}/${esc(f)}" alt="">`).join("")+
+      '<div class="hint" style="text-align:center;padding:20px">本话完，点右上角下一话继续</div></div>';
+  }catch(e){$("#readerBody").innerHTML='<div class="hint" style="padding:20px">页面加载失败，返回重试。</div>';}
+}
+function initManga(){loadManga("");}
+$("#mangaSearchBtn").onclick=()=>loadManga($("#mangaSearch").value.trim());
+$$("[data-manga-lang]").forEach(b=>b.onclick=()=>{
+  mangaLang=b.dataset.mangaLang;
+  $$("[data-manga-lang]").forEach(x=>x.classList.toggle("on",x===b));
+  loadManga($("#mangaSearch").value.trim());
+});
+$("#mangaFile").onchange=e=>{
+  const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,"zh",{numeric:true}));
+  if(!files.length)return;
+  openReader("本地漫画（"+files.length+" 页）",'<div class="pages">'+
+    files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join("")+"</div>","");
+};
+/* ===== 小说 ===== */
+let novelFont=18;
+const SAMPLE_BOOKS=[
+ {title:"示例 · 夜航船（原创短篇）",sub:"Archer 写的示例，试试阅读器：字号、夜间/护眼切换都在右上角。",
+  text:"第一章 出港\n\n船离开码头的时候，城市的灯还亮着。老周把缆绳一圈圈盘好，像把白天没说完的话也盘进去。\n\n“去哪？”年轻人问。\n\n“先出港。”老周说，“方向是出了港才有的东西，停在岸边的人，只有借口。”\n\n海面很平，平得能听见自己的心跳。年轻人忽然觉得，那些在岸上纠结了很久的事，到了水上，好像都轻了一点。\n\n第二章 灯塔\n\n半夜起了雾，灯塔的光一圈一圈扫过来。老周不慌，他说雾里行船，靠的不是看得远，是记得来路。\n\n年轻人把这句话记在手机备忘录里，又删掉。他想，有些话记下来就俗了，记在心里才算数。\n\n天亮时雾散了，岸在前方。船靠过去的时候，年轻人回头看了一眼海——原来出发和到达，中间隔着的只是一夜的勇气。\n\n（完）想看真正的书：上面搜「西游记」「红楼梦」，或打开你手机里的 txt。"},
+ {title:"示例 · 楼下小卖部（原创短篇）",sub:"第二本示例，确认书架和翻页没问题。",
+  text:"小卖部开在老楼的一层，招牌褪了色，老板娘却记得每个熟客的口味。\n\n“还是老样子？”她问。\n\n“老样子。”\n\n其实人哪有什么老样子，不过是有人替你记着，你就安心地变。\n\n那天傍晚下雨，她把伞借给了赶车的姑娘，自己站在屋檐下看雨。雨停的时候，姑娘跑回来还伞，还带了一杯热豆浆。\n\n老板娘笑了：“这下好了，我这小卖部，又多了一个老样子。”\n\n（完）"}
+];
+function readNovel(title,text){
+  openReader(title,`<div class="text" id="novelText" style="font-size:${novelFont}px">${esc(text)}</div>`,
+    `<button id="fontMinus">A-</button><button id="fontPlus">A+</button><button id="novelTheme">护眼</button>`);
+  const apply=()=>{const el=$("#novelText");if(el)el.style.fontSize=novelFont+"px";};
+  $("#fontMinus").onclick=()=>{novelFont=Math.max(14,novelFont-2);apply();};
+  $("#fontPlus").onclick=()=>{novelFont=Math.min(28,novelFont+2);apply();};
+  $("#novelTheme").onclick=()=>$("#reader").classList.toggle("light");
+  try{localStorage.setItem("lastNovel",title);}catch(e){}
+}
+function renderNovelHome(){
+  $("#novelList").innerHTML=SAMPLE_BOOKS.map((b,i)=>
+    `<div class="book" data-book="${i}"><div class="t">📖 ${esc(b.title)}</div><div class="s">${esc(b.sub)}</div></div>`).join("")
+    +'<div class="hint">在线书来自维基文库（公版名著）：点上面书名搜章节，或自己搜。本地 txt 支持 UTF-8 / GBK，自动识别。</div>';
+  $$("#novelList [data-book]").forEach(el=>el.onclick=()=>{
+    const b=SAMPLE_BOOKS[+el.dataset.book];readNovel(b.title,b.text);});
+}
+function cleanWiki(t){
+  return t.replace(/\{\{[^{}]*\}\}/g,"").replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,"")
+    .replace(/<[^>]+>/g,"").replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g,"$1")
+    .replace(/'''?/g,"").replace(/^=+\s*(.*?)\s*=+$/gm,"$1")
+    .replace(/\n{3,}/g,"\n\n").trim();
+}
+async function searchNovel(q){
+  $("#novelList").innerHTML='<div class="loading">搜索中…</div>';
+  try{
+    const url="https://zh.wikisource.org/w/api.php?action=query&list=search&srlimit=30&format=json&origin=*&srsearch="+encodeURIComponent(q);
+    const data=await fetchJSON(url);
+    const hits=data.query.search||[];
+    if(!hits.length){$("#novelList").innerHTML='<div class="hint">没搜到，换个书名/章节试试，如「西游记 第一回」。</div>';return;}
+    $("#novelList").innerHTML=hits.map(h=>
+      `<div class="book" data-page="${esc(h.title)}"><div class="t">${esc(h.title)}</div>
+       <div class="s">${esc(h.snippet.replace(/<[^>]+>/g,""))}</div></div>`).join("");
+    $$("#novelList [data-page]").forEach(el=>el.onclick=()=>readWikiPage(el.dataset.page));
+  }catch(e){$("#novelList").innerHTML='<div class="hint">搜索失败，检查网络再试。本地 txt 不受影响。</div>';}
+}
+async function readWikiPage(title){
+  openReader(title,'<div class="loading">加载正文中…</div>',"");
+  try{
+    const url="https://zh.wikisource.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page="+encodeURIComponent(title);
+    const data=await fetchJSON(url);
+    let text=cleanWiki(data.parse.wikitext["*"]||"");
+    if(!text)text="这一页没有正文（可能是目录页）。返回搜具体章节，如「西游记/第一回」。";
+    if(text.length>80000)text=text.slice(0,80000)+"\n\n（太长，只显示前 8 万字）";
+    readNovel(title,text);
+  }catch(e){$("#readerBody").innerHTML='<div class="hint" style="padding:20px">正文加载失败，返回重试。</div>';}
+}
+function initNovel(){
+  renderNovelHome();
+  const books=["西游记","红楼梦","三国演义","水浒传","聊斋志异","儒林外史"];
+  $("#novelChips").innerHTML=books.map(b=>`<button class="chip" data-novel="${b}">${b}</button>`).join("");
+  $$("#novelChips [data-novel]").forEach(b=>b.onclick=()=>{
+    $("#novelSearch").value=b.dataset.novel;searchNovel(b.dataset.novel);});
+}
+$("#novelSearchBtn").onclick=()=>{const q=$("#novelSearch").value.trim();if(q)searchNovel(q);else toast("先输入书名");};
+$("#novelFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const buf=await f.arrayBuffer();
+  let text=new TextDecoder("utf-8").decode(buf);
+  if((text.match(/�/g)||[]).length>20){
+    try{text=new TextDecoder("gbk").decode(buf);}catch(err){}
+  }
+  readNovel(f.name,text.slice(0,500000));
+};
+/* ===== 音乐 ===== */
+let musicQueue=[],musicIdx=-1;
+const SAMPLE_MUSIC=Array.from({length:16},(_,i)=>({
+  title:"SoundHelix Song "+(i+1),
+  url:`https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${i+1}.mp3`,
+  sub:"示例歌单 · 电子乐",poster:""}));
+function playMusic(title,url){
+  pauseOthers($("#audioPlayer"));
+  $("#musicNow").textContent="🎵 "+title;
+  const a=$("#audioPlayer");a.src=url;a.play().catch(()=>toast("播放失败，源可能失效"));
+  musicIdx=musicQueue.findIndex(m=>m.url===url);
+  $$("#musicList .row").forEach(r=>r.classList.toggle("playing",r.dataset.url===url));
+}
+function renderMusic(items){
+  musicQueue=items.filter(i=>i.url);
+  const box=$("#musicList");box.innerHTML="";
+  if(!items.length){box.innerHTML='<div class="hint">没有结果，换个关键词。</div>';return;}
+  items.forEach(it=>{
+    const row=document.createElement("div");row.className="row";row.dataset.url=it.url||"";
+    row.innerHTML=`<div style="font-size:26px;width:44px;text-align:center">🎵</div>
+      <div class="grow"><div class="t">${esc(it.title)}</div><div class="s">${esc(it.sub||"")}</div></div>`;
+    if(it.url)row.appendChild(starBtn("music",it.title,it.url));
+    row.onclick=async()=>{
+      if(it.url)return playMusic(it.title,it.url);
+      if(it.archiveId){
+        $("#musicNow").textContent="正在找音频文件："+it.title;
+        try{
+          const meta=await fetchJSON("https://archive.org/metadata/"+encodeURIComponent(it.archiveId));
+          const files=(meta.files||[]).filter(f=>/\.(mp3|ogg|m4a)$/i.test(f.name))
+            .sort((a,b)=>(+a.size||1e18)-(+b.size||1e18));
+          if(!files.length){toast("这个条目没有可直接播放的音频");return;}
+          const url="https://archive.org/download/"+encodeURIComponent(it.archiveId)+"/"+encodeURIComponent(files[0].name);
+          musicQueue=[{title:it.title,url}];playMusic(it.title,url);
+        }catch(e){toast("加载失败，换一个试试");}
+      }
+    };
+    box.appendChild(row);
+  });
+}
+function initMusic(){renderMusic(SAMPLE_MUSIC);}
+$("#musicSampleBtn").onclick=()=>renderMusic(SAMPLE_MUSIC);
+$("#musicSearchBtn").onclick=async()=>{
+  const q=$("#musicSearch").value.trim();if(!q)return toast("先输入关键词");
+  $("#musicList").innerHTML='<div class="loading">搜索中…</div>';
+  try{renderMusic(await searchArchive("music",q));}
+  catch(e){$("#musicList").innerHTML='<div class="hint">搜索失败，检查网络再试。</div>';}
+};
+$("#musicFile").onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  const items=files.map(f=>({title:f.name,url:URL.createObjectURL(f),sub:"本地音乐"}));
+  renderMusic(items);playMusic(items[0].title,items[0].url);
+};
+$("#musicUrlBtn").onclick=()=>{const u=$("#musicUrl").value.trim();if(u){musicQueue=[{title:"链接音乐",url:u}];playMusic("链接音乐",u);}else toast("先粘贴链接");};
+function nextMusic(){
+  if(!musicQueue.length)return toast("歌单是空的");
+  const n=musicQueue[(musicIdx+1)%musicQueue.length];
+  playMusic(n.title,n.url);
+}
+$("#musicNextBtn").onclick=nextMusic;
+$("#audioPlayer").addEventListener("ended",nextMusic);
+
+/* ===== 热更新 ===== */
+/* 默认更新地址：等更新服务器定下来后填这里，之后每次打开自动检查。
+   格式：https://你的服务器/version.json，内容 {"version":"1.1","htmlUrl":"https://你的服务器/index.html"} */
+const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
+function updateUrl(){return localStorage.getItem("updateUrl")||DEFAULT_UPDATE_URL;}
+$("#updateBtn").onclick=()=>{
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.0";
+  const hot=window.AndroidBridge&&AndroidBridge.isHot();
+  openReader("热更新",`<div class="text" style="font-size:16px">当前版本 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
+
+热更新不用重装：有新版时自动下载、直接生效，收藏和设置都保留。
+也可以覆盖安装新版 APK，同样保留数据。
+
+更新地址（https 的 version.json）：
+<input type="text" id="updUrl" value="${esc(updateUrl())}" placeholder="https://…/version.json"
+ style="width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;margin:10px 0">
+<button class="primary" id="updCheck">保存地址并检查更新</button>
+<button id="updClear">退回内置版</button>
+
+只填 Archer 给你的地址，别填来路不明的——热更新下载的是能直接运行的页面。</div>`,"");
+  $("#updCheck").onclick=()=>{
+    const u=$("#updUrl").value.trim();
+    if(!u)return toast("先填更新地址");
+    localStorage.setItem("updateUrl",u);
+    if(window.AndroidBridge){toast("正在检查更新…");AndroidBridge.checkUpdate(u,false);}
+    else toast("浏览器里不能热更新，装 App 后可用");
+  };
+  $("#updClear").onclick=()=>{
+    if(window.AndroidBridge)AndroidBridge.clearHotUpdate();
+  };
+};
+/* 启动 */
+switchTab("image");
+if(window.AndroidBridge&&updateUrl())AndroidBridge.checkUpdate(updateUrl(),true);
+</script>
+</body>
+</html>
