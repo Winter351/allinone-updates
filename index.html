@@ -321,10 +321,11 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
 </nav>
 
 <div class="overlay" id="imgViewer">
-  <div class="bar"><button data-close="imgViewer">←</button><div class="t" id="imgViewerTitle"></div>
-  <button id="imgDeskBtn">桌面</button><button id="imgLockBtn">锁屏</button>
-  </div>
+  <button class="floatBtn" data-close="imgViewer" style="left:12px;top:12px">←</button>
+  <div id="imgViewerTitle" style="display:none"></div>
   <div class="body"><img id="imgViewerImg" alt=""></div>
+  <button class="floatBtn" id="imgDeskBtn" style="right:64px;top:auto;bottom:24px;width:auto;padding:0 16px;border-radius:999px">桌面</button>
+  <button class="floatBtn" id="imgLockBtn" style="right:12px;top:auto;bottom:24px;width:auto;padding:0 16px;border-radius:999px">锁屏</button>
 </div>
 
 <div class="overlay" id="page">
