@@ -1530,7 +1530,6 @@ async function loadAdultNovels(){
     const posts=[...doc.querySelectorAll("item")].map(it=>({
       title:it.querySelector("title").textContent,
       link:it.querySelector("link").textContent}));
-    for(const p of posts)p.title=await toSimplified(p.title);
     window._adultPosts=posts;
     $("#novelBooks").innerHTML=posts.map((p,i)=>
       `<div class="book" data-adultnovel="${i}"><div class="t">📖 ${esc(p.title)}</div></div>`).join("");
@@ -1545,7 +1544,7 @@ async function loadAdultNovels(){
         const txt=body.textContent.split("\n").map(s=>s.trim())
           .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
         $("#pageBody").innerHTML='<div style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
-          +esc(await toSimplified(txt))+'</div>';
+          +esc(txt)+'</div>';
       }catch(e){$("#pageBody").innerHTML='<div class="hint">正文加载失败，返回重试。</div>';}
     });
   }catch(e){
