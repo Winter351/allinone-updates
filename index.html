@@ -1998,7 +1998,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"1.26";
+  const cur=window.AndroidBridge?AndroidBridge.version():"1.27";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2170,7 +2170,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.26";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"1.27";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
@@ -2333,6 +2333,12 @@ window.autoCheckUpdate=autoCheckUpdate;
 
 let halfHls=null,halfItems=[],halfIdx=0;
 function openHalfPlayer(items,idx){
+  if(window.AndroidBridge&&AndroidBridge.playHalf){
+    AndroidBridge.playHalf(JSON.stringify(items.map(x=>x.url)),
+      JSON.stringify(items.map(x=>x.title||"")),idx);
+    addHistory("video",items[idx].title||"",items[idx].url);
+    return;
+  }
   halfItems=items;halfIdx=idx;
   const it=items[idx];
   $("#halfTitle").textContent=it.title||"";
