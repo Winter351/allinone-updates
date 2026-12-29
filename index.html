@@ -347,7 +347,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
     <div class="stageBar">
       <button id="halfBack">← 返回</button>
       <span id="halfTitle" style="color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-      <button id="halfRecord">⬇ 下载</button>
+      <button id="halfRecord">⏺ 录屏</button>
       <button id="halfFull">⛶ 全屏</button>
     </div>
   </div>
@@ -2689,9 +2689,9 @@ $("#halfFull").onclick=()=>{
 $("#halfRecord").onclick=()=>{
   const it=halfItems[halfIdx];
   const url=it.url||it.embed||"";
-  if(window.AndroidBridge&&AndroidBridge.downloadFile)
-    AndroidBridge.downloadFile(url,(it.title||"视频")+".mp4");
-  else toast("下载需要新版软件");
+  if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
+    AndroidBridge.playNativeRecord(url,it.title||"直播");
+  else toast("录屏需要新版软件");
 };
 autoCheckUpdate();
 if(window.AndroidBridge&&AndroidBridge.setAdultModeNative)AndroidBridge.setAdultModeNative(adultMode);
