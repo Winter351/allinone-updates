@@ -425,10 +425,13 @@ function addHistory(type,title,url){
 function renderFavSection(){
   const items=getFavs();
   const names={video:"视频",live:"直播",music:"音乐",image:"图片",manga:"漫画",novel:"小说"};
-  $("#favList").innerHTML=items.length?items.map((f,i)=>
-    `<div class="row" data-favitem="${i}"><div class="grow"><div class="t">${esc(f.title)}</div>
-     <div class="s"><span class="badge">${names[f.type]||f.type}</span></div></div><button>打开</button></div>`).join("")
-    :'<div class="hint" style="padding:20px">还没有收藏。在各板块点 ★ 收藏。</div>';
+  $("#favList").innerHTML=items.length?'<div class="grid2">'+items.map((f,i)=>{
+      const thumb=(f.type==="image"||f.type==="imageset")?f.url.split("\n")[0]:"";
+      return `<div class="card" data-favitem="${i}">`
+        +(thumb?`<img class="thumb34" loading="lazy" src="${esc(thumb)}" referrerpolicy="no-referrer">`
+               :`<div class="thumb34" style="display:flex;align-items:center;justify-content:center;font-size:28px">${{video:"🎬",live:"📺",music:"🎵",manga:"📚",novel:"📖"}[f.type]||"★"}</div>`)
+        +`<div class="t">${esc(f.title)}</div><div class="s">${names[f.type]||f.type}</div></div>`;}).join("")+'</div>'
+    :'<div class="hint" style="padding:20px">还没有收藏。</div>';
   $$("#favList [data-favitem]").forEach(el=>el.onclick=()=>{
     const f=items[+el.dataset.favitem];
     if(f.type==="live"){switchTab("live");playLive(f.title,f.url);}
