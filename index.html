@@ -437,7 +437,12 @@ $("#favBtn").onclick=()=>openFavOrHistory("fav");
 
 /* 标签页与覆盖层 */
 const inited={};
+const favIcons={image:"🖼★",video:"🎬★",live:"📺★",manga:"📚★",music:"🎵★"};
 function switchTab(name){
+  const fb=$("#floatBtns");
+  if(fb)fb.style.display=name==="novel"?"none":"";
+  const fav=$("#favBtn");
+  if(fav)fav.textContent=favIcons[name]||"★";
   const aa=$("#adultAudioPlayer");if(aa&&!aa.paused)aa.pause();
   if(typeof stopTts==="function")stopTts();
   $$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
