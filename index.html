@@ -250,6 +250,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
     <input type="file" id="novelFile" accept=".txt,text/plain">
   </div>
   <div id="novelShelf"></div>
+  <div class="chips" id="novelHotChips"></div>
   <div class="secTitle">发现</div>
   <div id="novelBooks" class="grid2"></div>
   <div id="novelList"></div>
@@ -1461,6 +1462,8 @@ function renderNovelDiscovery(){
   });
 }
 function initNovel(){
+  const hot=["聊斋志异","红楼梦","西游记","三国演义","水浒传","金瓶梅","封神演义","儒林外史","镜花缘","老残游记"];
+  chips($("#novelHotChips"),hot,"",v=>{$("#novelSearch").value=v;searchNovel(v);});
   try{renderNovelDiscovery();}catch(e){
     $("#novelBooks").innerHTML='<div class="hint">发现列表加载出错，点右下角刷新。</div>';}
   try{renderNovelShelf();}catch(e){}
