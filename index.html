@@ -850,12 +850,12 @@ function renderLive(){
     const row=document.createElement("div");row.className="row";row.dataset.url=c.url;
     row.innerHTML=`<img loading="lazy" src="${esc(c.logo||"")}" alt="" style="width:56px;height:42px" onerror="this.style.visibility='hidden'">
       <div class="grow"><div class="t">${esc(c.title)}</div><div class="s">${esc(c.group||"直播")}${c._ms&&c._ms<99999?" · "+c._ms+"ms":c._ms?" · 不通":""}</div></div>`;
-    const rec=document.createElement("button");rec.className="star";rec.textContent="⏺";
-    rec.title="录屏";
+    const rec=document.createElement("button");rec.className="star";rec.textContent="⬇";
+    rec.title="下载";
     rec.onclick=e=>{e.stopPropagation();
-      if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
-        AndroidBridge.playNativeRecord(c.url,c.title);
-      else toast("录屏要装新版 App");};
+      if(window.AndroidBridge&&AndroidBridge.downloadFile)
+        AndroidBridge.downloadFile(c.url,c.title+".m3u8");
+      else toast("下载要装新版 App");};
     row.appendChild(rec);
     row.appendChild(starBtn("live",c.title,c.url));
     row.onclick=()=>playLive(c.title,c.url);
@@ -905,7 +905,7 @@ function loadAdultTv(){
   $("#adultLiveGrid").className="tvGrid";
   $("#adultLiveGrid").innerHTML=ADULT_TV.map(([name],i)=>
     `<div class="tvCard" data-tv="${i}">
-       <button class="rec" data-tvrec="${i}">⏺</button>
+       <button class="rec" data-tvrec="${i}">⬇</button>
        <div style="font-size:34px">📺</div>
        <div class="name">${esc(name)}</div>
        <div class="sub">成人电视 · 高清直播</div>
@@ -913,9 +913,9 @@ function loadAdultTv(){
   $$("#adultLiveGrid [data-tvrec]").forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     const i=+b.dataset.tvrec;
-    if(window.AndroidBridge&&AndroidBridge.playNativeRecord)
-      AndroidBridge.playNativeRecord(ADULT_TV[i][1],ADULT_TV[i][0]);
-    else toast("录屏要装新版 App");
+    if(window.AndroidBridge&&AndroidBridge.downloadFile)
+      AndroidBridge.downloadFile(ADULT_TV[i][1],ADULT_TV[i][0]+".m3u8");
+    else toast("下载要装新版 App");
   });
   $$("#adultLiveGrid [data-tv]").forEach(el=>el.onclick=()=>{
     const i=+el.dataset.tv;
@@ -2313,9 +2313,10 @@ function openSettings(){
       ["写真 Wallhaven成人分级","https://wallhaven.cc/api/v1/search?purity=110&categories=001&page=1",""],
       ["成人视频 Eporner","https://www.eporner.com/api/v2/video/search/?query=all&per_page=1&format=json","https://www.eporner.com"],
       ["成人直播 Chaturbate","https://chaturbate.com/api/ts/roomlist/room-list/?gender=f&limit=1","https://chaturbate.com"],
-      ["成人漫画 MangaDex","https://api.mangadex.org/manga?limit=1&contentRating[]=erotica",""],
-      ["成人小说 内置金瓶梅","novels/jinpingmei.txt.gz.b64",""],
-      ["成人音频 Eporner","https://www.eporner.com/api/v2/video/search/?query=moaning&per_page=1&format=json","https://www.eporner.com"]
+      ["成人漫画 nhentai","https://nhentai.net/api/v2/search?query=language:chinese&sort=popular","https://nhentai.net"],
+      ["成人小说 金瓶梅","https://cdn.jsdelivr.net/gh/Winter351/allinone-updates@main/novels/jinpingmei.txt.gz.b64",""],
+      ["音乐 Meting","https://api.injahow.cn/meting/?server=netease&type=playlist&id=3778678",""]
+      ,["成人音频 Eporner","https://www.eporner.com/api/v2/video/search/?query=moaning&per_page=1&format=json","https://www.eporner.com"]
     ]:[
       ["图片 Wallhaven","https://wallhaven.cc/api/v1/search?purity=100&page=1",""],
       ["视频 B站","https://api.bilibili.com/x/web-interface/popular?ps=1&pn=1","https://www.bilibili.com"],
