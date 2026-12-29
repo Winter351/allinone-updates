@@ -312,6 +312,7 @@ body.adult .musicPlayer input[type=range]{accent-color:#e5484d}
   <button data-tab="live"><span class="ic">📺</span>直播</button>
   <button data-tab="manga"><span class="ic">📚</span>漫画</button>
   <button data-tab="music"><span class="ic">🎵</span>音乐</button>
+  <button data-tab="novel"><span class="ic">📖</span>小说</button>
   <button data-tab="fav"><span class="ic">★</span>收藏</button>
 </nav>
 
@@ -1528,19 +1529,23 @@ async function toSimplified(text){
     return OpenCC.Converter({from:"tw",to:"cn"})(text);
   }catch(e){return text;}
 }
-async function loadAdultNovels(){
-  $("#novelBooks").innerHTML='<div class="loading">加载小说中…</div>';
+let adultNovelPage=1;
+async function loadAdultNovels(more){
+  if(!more){adultNovelPage=1;$("#novelBooks").innerHTML='<div class="loading">加载小说中…</div>';}
   try{
-    const t=await fetchTimeout("https://xxxnovel.com/feed/","https://xxxnovel.com/",15000);
+    const t=await fetchTimeout("https://xxxnovel.com/feed/?paged="+adultNovelPage,"https://xxxnovel.com/",15000);
     const doc=new DOMParser().parseFromString(t,"text/xml");
     const posts=[...doc.querySelectorAll("item")].map(it=>({
       title:it.querySelector("title").textContent,
       link:it.querySelector("link").textContent}));
-    window._adultPosts=posts;
-    $("#novelBooks").innerHTML=posts.map((p,i)=>
-      `<div class="book" data-adultnovel="${i}"><div class="t">📖 ${esc(p.title)}</div></div>`).join("");
+    window._adultPosts=(more?window._adultPosts||[]:[]).concat(posts);
+    const all=window._adultPosts;
+    $("#novelBooks").innerHTML=all.map((p,i)=>
+      `<div class="book" data-adultnovel="${i}"><div class="t">📖 ${esc(p.title)}</div></div>`).join("")
+      +'<button class="loadMore" id="adultNovelMore">加载更多</button>';
+    const mb=$("#adultNovelMore");if(mb)mb.onclick=()=>{adultNovelPage++;loadAdultNovels(true);};
     $$("#novelBooks [data-adultnovel]").forEach(el=>el.onclick=async()=>{
-      const p=posts[+el.dataset.adultnovel];
+      const p=all[+el.dataset.adultnovel];
       openPage(p.title,'<div class="loading">加载正文中…</div>');
       try{
         const html=await fetchTimeout(p.link,"https://xxxnovel.com/",15000);
@@ -1549,8 +1554,22 @@ async function loadAdultNovels(){
         body.querySelectorAll("script,iframe,ins,style,nav,header,footer").forEach(n=>n.remove());
         const txt=body.textContent.split("\n").map(s=>s.trim())
           .filter(s=>s&&!s.includes("所在位置")&&!s.startsWith("作者：")).join("\n\n");
-        $("#pageBody").innerHTML='<div style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
+        window._adultNovelTxt=txt;window._adultNovelTitle=p.title;
+        $("#pageBody").innerHTML='<div style="display:flex;gap:8px;padding:4px">'
+          +'<button id="anSimp">转简体</button><button id="anTts">🔊 听书</button>'
+          +'<button id="anDl">⬇ 下载</button></div>'
+          +'<div id="anBody" style="white-space:pre-wrap;line-height:1.9;font-size:17px;padding:4px">'
           +esc(txt)+'</div>';
+        $("#anSimp").onclick=async()=>{
+          $("#anBody").textContent=await toSimplified(window._adultNovelTxt);
+          window._adultNovelTxt=$("#anBody").textContent;};
+        $("#anTts").onclick=()=>{
+          if(window.AndroidBridge&&AndroidBridge.speak)AndroidBridge.speak(window._adultNovelTxt.slice(0,3000));
+          else toast("听书要装新版 App");};
+        $("#anDl").onclick=()=>{
+          const blob=new Blob([window._adultNovelTxt],{type:"text/plain"});
+          const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+          a.download=window._adultNovelTitle+".txt";a.click();};
       }catch(e){$("#pageBody").innerHTML='<div class="hint">正文加载失败，返回重试。</div>';}
     });
   }catch(e){
@@ -2172,7 +2191,7 @@ $("#musicUrlBtn").onclick=()=>{
 const DEFAULT_UPDATE_URL="https://raw.githubusercontent.com/Winter351/allinone-updates/main/version.json";
 function updateUrl(){return store.get("updateUrl","")||DEFAULT_UPDATE_URL;}
 if($("#updateBtn"))$("#updateBtn").onclick=()=>{
-  const cur=window.AndroidBridge?AndroidBridge.version():"2.4.4";
+  const cur=window.AndroidBridge?AndroidBridge.version():"2.5.0";
   const hot=window.AndroidBridge&&AndroidBridge.isHot();
   openPage("更新与说明",`<div class="detailBody" style="padding-top:16px">
     <div class="desc">拾光 v${esc(cur)}${hot?"（热更新版）":"（内置版）"}
@@ -2350,7 +2369,7 @@ function bindAutoRecordToggle(){
 }
 function openSettings(){
   setTimeout(()=>{bindAutoRecordToggle();bindSettingsExtras();},50);
-  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.4.4";
+  const cur=(window.AndroidBridge&&AndroidBridge.getVersion)?AndroidBridge.version():"2.5.0";
   openPage("设置",`
   <div class="detailBody" style="padding-top:14px">
     <div class="secTitle">通用</div>
