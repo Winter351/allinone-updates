@@ -1334,7 +1334,17 @@ async function searchMusic(q){
     const d=await fetchJSON("https://music.163.com/api/cloudsearch/pc?s="+encodeURIComponent(q)
       +"&type=1&offset=0&limit=50",NETEASE_REF);
     const songs=(d.result&&d.result.songs)||[];
-    renderMusicList(songs.map(songFromTrack),false);
+    let items=songs.map(songFromTrack);
+    try{
+      const ids=items.map(x=>x.id).filter(Boolean);
+      const u=await fetchJSON("https://music.163.com/api/song/enhance/player/url?ids="
+        +encodeURIComponent(JSON.stringify(ids))+"&br=128000",NETEASE_REF);
+      const urlMap={};
+      (u.data||[]).forEach(x=>{if(x.url)urlMap[x.id]=x.url.replace("http://","https://");});
+      items=items.filter(x=>urlMap[x.id]).map(x=>({...x,url:urlMap[x.id]}));
+    }catch(e){}
+    renderMusicList(items,false);
+    if(!items.length)$("#musicList").innerHTML='<div class="hint">搜到的都播不了（版权/VIP），换个分类试试。</div>';
   }catch(e){$("#musicList").innerHTML='<div class="hint">搜索失败，检查网络再试。</div>';}
 }
 
@@ -1433,10 +1443,28 @@ async function loadLyric(id){
     if(!musicLyrics.length)$("#musicLyric").innerHTML="<div>纯音乐 / 暂无歌词</div>";
   }catch(e){}
 }
-function playMusicAt(i){
+let musicSkipCount=0;
+async function playMusicAt(i){
   if(i<0||i>=musicQueue.length)return;
   musicIdx=i;
   const it=musicQueue[i],a=$("#audioPlayer");
+  if(it.id&&it.url.includes("outer/url")){
+    try{
+      const u=await fetchJSON("https://music.163.com/api/song/enhance/player/url?ids="
+        +encodeURIComponent(JSON.stringify([it.id]))+"&br=128000",NETEASE_REF);
+      const real=u.data&&u.data[0]&&u.data[0].url;
+      if(!real)throw new Error("no url");
+      it.url=real.replace("http://","https://");
+    }catch(e){
+      if(++musicSkipCount<musicQueue.length){
+        toast("这首播不了，自动下一首");
+        return playMusicAt((i+1)%musicQueue.length);
+      }
+      musicSkipCount=0;
+      return toast("这一列都播不了，换个分类");
+    }
+  }
+  musicSkipCount=0;
   pauseOthers(a);
   $("#musicTitle").textContent=it.title;
   $("#musicSinger").textContent=it.singer||"";
